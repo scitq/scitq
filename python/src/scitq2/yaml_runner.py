@@ -14,6 +14,7 @@ import difflib
 import hashlib
 import importlib
 import json
+import math
 import os
 import re
 import sys
@@ -1424,6 +1425,42 @@ def _discover_samples(iter_def: dict, params, named_groups: Optional[Dict[str, s
 # Worker pool / language
 # ---------------------------------------------------------------------------
 
+def _parse_worker_pool_bound(field: str, val):
+    """Turn a resolved cpu/mem/disk/gpumem value into a W filter.
+
+    Accepts a number, or a string `[op] <arithmetic>` where op is one of
+    >= <= > < == (default >=) and the right-hand side is evaluated by
+    the safe expression evaluator, e.g. ">= max(400, 1651 * 0.3 * 1.1)". The bound is
+    emitted as an integer: fractional values round up for >= / > and down
+    for <= / <, which keeps the meaning on integer flavor fields.
+    A value that does not evaluate to a number raises ValueError."""
+    op, rhs = '>=', val
+    if isinstance(val, str):
+        m = re.fullmatch(r'\s*(>=|<=|>|<|==)?\s*(.+?)\s*', val)
+        if m:
+            op = m.group(1) or '>='
+            rhs = _eval_expression(m.group(2), _build_eval_locals())
+        try:
+            rhs = float(rhs)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"worker_pool.{field}: cannot evaluate {val!r} to a number "
+                f"(expected e.g. '>= 400' or '>= max(400, {{SAMPLE_COUNT}} * 0.3)')")
+    if isinstance(rhs, bool) or not isinstance(rhs, (int, float)):
+        raise ValueError(f"worker_pool.{field}: cannot evaluate {val!r} to a number")
+    if op in ('>=', '>'):
+        num = math.ceil(rhs)
+    elif op in ('<=', '<'):
+        num = math.floor(rhs)
+    else:
+        if rhs != int(rhs):
+            raise ValueError(f"worker_pool.{field}: '==' needs an integer, got {rhs}")
+        num = int(rhs)
+    w_field = getattr(W, field)
+    return {'>=': w_field >= num, '<=': w_field <= num, '>': w_field > num,
+            '<': w_field < num, '==': w_field == num}[op]
+
+
 def _build_worker_pool(wp_def: dict, params, extra_vars: Optional[Dict] = None) -> WorkerPool:
     """Build a WorkerPool from YAML definition."""
     _check_unknown_keys(wp_def, WORKER_POOL_KEYS, "worker_pool")
@@ -1469,19 +1506,14 @@ def _build_worker_pool(wp_def: dict, params, extra_vars: Optional[Dict] = None) 
             # arithmetic. After resolution: a string like ">= 8" matches
             # the operator regex below; a bare number falls through to the
             # default `>=` filter.
-            val = _resolve_field(wp_def[field], params, extra_vars=extra_vars)
-            if isinstance(val, str):
-                m = re.match(r'(>=|<=|>|<|==)\s*(\d+)', val)
-                if m:
-                    op, num = m.group(1), int(m.group(2))
-                    w_field = getattr(W, field)
-                    if op == '>=': filters.append(w_field >= num)
-                    elif op == '<=': filters.append(w_field <= num)
-                    elif op == '>': filters.append(w_field > num)
-                    elif op == '<': filters.append(w_field < num)
-                    elif op == '==': filters.append(w_field == num)
-            else:
-                filters.append(getattr(W, field) >= val)
+            # Resolve cond: blocks and {refs} here rather than through
+            # _resolve_field: its arithmetic step truncates to int, and the
+            # bound needs the exact value to round in the right direction.
+            val = wp_def[field]
+            while isinstance(val, dict) and 'cond' in val:
+                val = _resolve_cond(val, params, extra_vars=extra_vars)
+            val = _resolve_refs(val, params, extra_vars=extra_vars)
+            filters.append(_parse_worker_pool_bound(field, val))
     # GPU is a count (proto int32) but flavor.gpu_count doesn't exist
     # yet, so we collapse `gpu: true | 1 | ">= 1"` to `W.has_gpu == True`
     # and treat `gpu: false | 0` as no constraint (mirrors task_spec.gpu
@@ -2537,7 +2569,7 @@ def _build_step(workflow: Workflow, step_def: dict, step_map: Dict[str, Step],
             if input_ref:
                 kwargs['inputs'] = _resolve_inputs(input_ref, step_map, grouped=is_fan_in, itervar=itervar, iterations=iterations)
             if 'worker_pool' in step_def and isinstance(step_def['worker_pool'], dict):
-                kwargs['worker_pool'] = _build_worker_pool(step_def['worker_pool'], params)
+                kwargs['worker_pool'] = _build_worker_pool(step_def['worker_pool'], params, extra_vars=workflow_vars)
             sample = itervar.get('_sample') if itervar else None
             if sample is not None:
                 return func(workflow, sample, **kwargs)
