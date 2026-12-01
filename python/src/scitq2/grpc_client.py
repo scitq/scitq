@@ -609,6 +609,13 @@ class Scitq2Client:
         response = self.stub.FetchList(request)
         return response.files
 
+    def reserve_publish_suffix(self, workflow_id: int, prefixes: list[str]) -> str:
+        """Pick the `{unique_suffix}` of a workflow and reserve its publish
+        folders server-side. `prefixes` are the publish paths up to the
+        placeholder. Returns "" or "-N"."""
+        request = taskqueue_pb2.PublishSuffixRequest(workflow_id=workflow_id, prefixes=prefixes)
+        return self.stub.ReservePublishSuffix(request).suffix
+
     def fetch_info(self, uri: str) -> taskqueue_pb2.FetchInfoResponse:
         """
         Fetches a the info for a given cloud object.

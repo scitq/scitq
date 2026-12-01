@@ -1508,10 +1508,10 @@ class Workflow:
             that prefix and the next `/` IS the suffix. Zero
             filesystem cost, extends stay in the same folder.
 
-          * New workflow — list the target parent folder(s) and pick
-            the first candidate ("" then "-1", "-2", …) whose
-            resolved parent is empty across every step that uses
-            the placeholder. One list per unique parent prefix.
+          * New workflow — the server picks the first candidate
+            ("" then "-1", … "-10") whose folders are free across every
+            step that uses the placeholder, and reserves them for this
+            workflow (see ReservePublishSuffix).
 
         Constraint: `{unique_suffix}` must appear at a position in
         the template where every character before it is workflow-
@@ -1564,54 +1564,11 @@ class Workflow:
             # Re-resolve as if new — better than leaving the suffix
             # None and producing paths that don't match the original.
 
-        # New workflow: probe candidate suffixes against every unique
-        # parent prefix in `users`. First N where all prefixes come
-        # back empty wins.
-        candidates: List[str] = ['']
-        # Bounded probe — 10 collisions in a row means "the operator
-        # is doing something intentional we shouldn't hide behind an
-        # increasingly ugly suffix". Fail loudly instead of climbing
-        # forever.
-        for n in range(1, 11):
-            candidates.append(f'-{n}')
-
-        for candidate in candidates:
-            all_clean = True
-            checked: set = set()
-            for _step_name, _template, prefix in users:
-                # Target folder for this candidate. Template shape
-                # guarantees `{unique_suffix}` is followed by `/` (see
-                # _derive_publish_suffix_from_extend), so appending `/`
-                # gives the folder we actually publish into. Listing it
-                # tells us if a prior run has already used this suffix.
-                target = prefix + candidate + '/'
-                if target in checked:
-                    continue
-                checked.add(target)
-                try:
-                    entries = client.fetch_list(target)
-                except Exception:
-                    # Listing failed (folder doesn't exist, auth error).
-                    # Treat as empty — safe: at worst we submit and the
-                    # first task's upload creates the folder.
-                    entries = []
-                if entries:
-                    all_clean = False
-                    break
-            if all_clean:
-                self.publish_suffix = candidate
-                return
-
-        # Exhausted candidates — fail loudly. The operator is
-        # writing into a folder tree with 10+ prior collisions,
-        # which is a strong signal they should either clean up or
-        # pick a different `{output_uri}` root.
-        raise RuntimeError(
-            f"Cannot resolve {{unique_suffix}}: 10+ candidate suffixes "
-            f"('', '-1', … '-10') all point at non-empty folders. "
-            f"Either clean the parent folder or change `params.output_uri` "
-            f"to a fresh root. Prefixes checked: {sorted({p for _,_,p in users})!r}"
-        )
+        # New workflow: the server picks the first suffix whose folders are
+        # free and reserves them for this workflow in the same step, so a
+        # workflow submitted before this one publishes cannot take them.
+        self.publish_suffix = client.reserve_publish_suffix(
+            self.workflow_id, sorted({prefix for _, _, prefix in users}))
 
     def _derive_publish_suffix_from_extend(self, users: List[Tuple[str, str, str]]) -> Optional[str]:
         """Extend-mode derivation: pull the resolved suffix out of an

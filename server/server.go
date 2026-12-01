@@ -20,6 +20,7 @@ import (
 	"regexp"
 	"runtime"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -7604,6 +7605,94 @@ func (s *taskQueueServer) FetchList(ctx context.Context, req *pb.FetchListReques
 	}
 
 	return &pb.FetchListResponse{Files: files}, nil
+}
+
+// ReservePublishSuffix picks the `{unique_suffix}` of a workflow and reserves
+// the folders it resolves to, in one step, so two workflows submitted before
+// either publishes cannot pick the same folder. Candidates are "", "-1", …
+// "-10"; the first one whose every <prefix><suffix>/ folder is free wins.
+func (s *taskQueueServer) ReservePublishSuffix(ctx context.Context, req *pb.PublishSuffixRequest) (*pb.PublishSuffixResponse, error) {
+	if len(req.Prefixes) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "no publish prefix given")
+	}
+	prefixes := slices.Compact(slices.Sorted(slices.Values(req.Prefixes)))
+	for n := 0; n <= maxPublishSuffix; n++ {
+		suffix := ""
+		if n > 0 {
+			suffix = fmt.Sprintf("-%d", n)
+		}
+		folders := make([]string, len(prefixes))
+		for i, p := range prefixes {
+			folders[i] = p + suffix + "/"
+		}
+		ok, err := s.reservePublishFolders(ctx, req.WorkflowId, folders)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return &pb.PublishSuffixResponse{Suffix: suffix}, nil
+		}
+	}
+	return nil, status.Errorf(codes.FailedPrecondition,
+		"cannot resolve {unique_suffix}: the folders for '', '-1', … '-%d' are all in use under %v; "+
+			"clean the parent folder or publish to a fresh root", maxPublishSuffix, prefixes)
+}
+
+const maxPublishSuffix = 10
+
+// reservePublishFolders reserves folders for the workflow when all of them are
+// free: no other workflow holds them and none directly holds a file. Folders
+// the workflow already holds stay its own (a re-submission keeps its suffix).
+func (s *taskQueueServer) reservePublishFolders(ctx context.Context, workflowID int32, folders []string) (bool, error) {
+	var owned, taken int
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FILTER (WHERE workflow_id = $2), COUNT(*) FILTER (WHERE workflow_id <> $2)
+		  FROM publish_reservation WHERE uri = ANY($1)`,
+		pq.Array(folders), workflowID).Scan(&owned, &taken); err != nil {
+		return false, status.Errorf(codes.Internal, "read publish reservations: %v", err)
+	}
+	if taken > 0 {
+		return false, nil
+	}
+	if owned == len(folders) {
+		return true, nil
+	}
+	for _, f := range folders {
+		has, err := fetch.HasFiles(s.rcloneRemotes, f)
+		if err != nil {
+			return false, status.Errorf(codes.Unavailable, "list %s to check it is free: %v", f, err)
+		}
+		if has {
+			return false, nil
+		}
+	}
+
+	// The primary key settles a race with a concurrent reservation: the loser
+	// inserts fewer rows than it asked for and rolls back.
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, status.Errorf(codes.Internal, "begin: %v", err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO publish_reservation (uri, workflow_id)
+		SELECT unnest($1::text[]), $2
+		ON CONFLICT (uri) DO NOTHING`,
+		pq.Array(folders), workflowID); err != nil {
+		return false, status.Errorf(codes.Internal, "reserve publish folders: %v", err)
+	}
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM publish_reservation WHERE uri = ANY($1) AND workflow_id = $2`,
+		pq.Array(folders), workflowID).Scan(&owned); err != nil {
+		return false, status.Errorf(codes.Internal, "read publish reservations: %v", err)
+	}
+	if owned != len(folders) {
+		return false, nil
+	}
+	if err := tx.Commit(); err != nil {
+		return false, status.Errorf(codes.Internal, "commit publish reservation: %v", err)
+	}
+	return true, nil
 }
 
 func (s *taskQueueServer) FetchInfo(ctx context.Context, req *pb.FetchListRequest) (*pb.FetchInfoResponse, error) {

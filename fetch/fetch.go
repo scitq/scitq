@@ -2,6 +2,7 @@ package fetch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -902,6 +903,31 @@ func List(remotes *pb.RcloneRemotes, srcStr string) ([]string, error) {
 		}
 	}
 	return result, nil
+}
+
+// HasFiles reports whether the folder at srcStr directly holds at least one
+// file; files in sub-folders do not count. A folder that does not exist
+// holds none. List walks the whole tree, so entries are kept only when their
+// parent is the folder itself.
+func HasFiles(remotes *pb.RcloneRemotes, srcStr string) (bool, error) {
+	op, err := NewOperation(remotes, srcStr, "")
+	if err != nil {
+		return false, fmt.Errorf("could not initiate list operation %v", err)
+	}
+	entries, err := op.List()
+	if errors.Is(err, fs.ErrorDirNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	dir := strings.Trim(op.srcUri.Path+op.srcUri.Separator+op.srcUri.File, "/")
+	for _, f := range entries {
+		if IsFile(f) && strings.Trim(path.Dir(f.Remote()), "/") == dir {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func Info(remotes *pb.RcloneRemotes, srcStr string) (fs.DirEntry, error) {

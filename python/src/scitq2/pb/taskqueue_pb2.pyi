@@ -1703,6 +1703,20 @@ class FetchListResponse(_message.Message):
     files: _containers.RepeatedScalarFieldContainer[str]
     def __init__(self, files: _Optional[_Iterable[str]] = ...) -> None: ...
 
+class PublishSuffixRequest(_message.Message):
+    __slots__ = ("workflow_id", "prefixes")
+    WORKFLOW_ID_FIELD_NUMBER: _ClassVar[int]
+    PREFIXES_FIELD_NUMBER: _ClassVar[int]
+    workflow_id: int
+    prefixes: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, workflow_id: _Optional[int] = ..., prefixes: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class PublishSuffixResponse(_message.Message):
+    __slots__ = ("suffix",)
+    SUFFIX_FIELD_NUMBER: _ClassVar[int]
+    suffix: str
+    def __init__(self, suffix: _Optional[str] = ...) -> None: ...
+
 class FetchInfoResponse(_message.Message):
     __slots__ = ("uri", "filename", "description", "size", "is_file", "is_dir")
     URI_FIELD_NUMBER: _ClassVar[int]

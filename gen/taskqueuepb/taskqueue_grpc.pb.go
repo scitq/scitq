@@ -95,6 +95,7 @@ const (
 	TaskQueue_GetWorkerStatsSummary_FullMethodName     = "/taskqueue.TaskQueue/GetWorkerStatsSummary"
 	TaskQueue_FetchList_FullMethodName                 = "/taskqueue.TaskQueue/FetchList"
 	TaskQueue_FetchInfo_FullMethodName                 = "/taskqueue.TaskQueue/FetchInfo"
+	TaskQueue_ReservePublishSuffix_FullMethodName      = "/taskqueue.TaskQueue/ReservePublishSuffix"
 	TaskQueue_UploadTemplate_FullMethodName            = "/taskqueue.TaskQueue/UploadTemplate"
 	TaskQueue_DownloadTemplate_FullMethodName          = "/taskqueue.TaskQueue/DownloadTemplate"
 	TaskQueue_RunTemplate_FullMethodName               = "/taskqueue.TaskQueue/RunTemplate"
@@ -229,6 +230,7 @@ type TaskQueueClient interface {
 	GetWorkerStatsSummary(ctx context.Context, in *WorkerStatsHistoryFilter, opts ...grpc.CallOption) (*WorkerStatsSummary, error)
 	FetchList(ctx context.Context, in *FetchListRequest, opts ...grpc.CallOption) (*FetchListResponse, error)
 	FetchInfo(ctx context.Context, in *FetchListRequest, opts ...grpc.CallOption) (*FetchInfoResponse, error)
+	ReservePublishSuffix(ctx context.Context, in *PublishSuffixRequest, opts ...grpc.CallOption) (*PublishSuffixResponse, error)
 	// Template system
 	UploadTemplate(ctx context.Context, in *UploadTemplateRequest, opts ...grpc.CallOption) (*UploadTemplateResponse, error)
 	DownloadTemplate(ctx context.Context, in *DownloadTemplateRequest, opts ...grpc.CallOption) (*FileContent, error)
@@ -1061,6 +1063,16 @@ func (c *taskQueueClient) FetchInfo(ctx context.Context, in *FetchListRequest, o
 	return out, nil
 }
 
+func (c *taskQueueClient) ReservePublishSuffix(ctx context.Context, in *PublishSuffixRequest, opts ...grpc.CallOption) (*PublishSuffixResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublishSuffixResponse)
+	err := c.cc.Invoke(ctx, TaskQueue_ReservePublishSuffix_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *taskQueueClient) UploadTemplate(ctx context.Context, in *UploadTemplateRequest, opts ...grpc.CallOption) (*UploadTemplateResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UploadTemplateResponse)
@@ -1472,6 +1484,7 @@ type TaskQueueServer interface {
 	GetWorkerStatsSummary(context.Context, *WorkerStatsHistoryFilter) (*WorkerStatsSummary, error)
 	FetchList(context.Context, *FetchListRequest) (*FetchListResponse, error)
 	FetchInfo(context.Context, *FetchListRequest) (*FetchInfoResponse, error)
+	ReservePublishSuffix(context.Context, *PublishSuffixRequest) (*PublishSuffixResponse, error)
 	// Template system
 	UploadTemplate(context.Context, *UploadTemplateRequest) (*UploadTemplateResponse, error)
 	DownloadTemplate(context.Context, *DownloadTemplateRequest) (*FileContent, error)
@@ -1757,6 +1770,9 @@ func (UnimplementedTaskQueueServer) FetchList(context.Context, *FetchListRequest
 }
 func (UnimplementedTaskQueueServer) FetchInfo(context.Context, *FetchListRequest) (*FetchInfoResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method FetchInfo not implemented")
+}
+func (UnimplementedTaskQueueServer) ReservePublishSuffix(context.Context, *PublishSuffixRequest) (*PublishSuffixResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReservePublishSuffix not implemented")
 }
 func (UnimplementedTaskQueueServer) UploadTemplate(context.Context, *UploadTemplateRequest) (*UploadTemplateResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UploadTemplate not implemented")
@@ -3197,6 +3213,24 @@ func _TaskQueue_FetchInfo_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TaskQueue_ReservePublishSuffix_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishSuffixRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TaskQueueServer).ReservePublishSuffix(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TaskQueue_ReservePublishSuffix_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TaskQueueServer).ReservePublishSuffix(ctx, req.(*PublishSuffixRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TaskQueue_UploadTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UploadTemplateRequest)
 	if err := dec(in); err != nil {
@@ -4049,6 +4083,10 @@ var TaskQueue_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FetchInfo",
 			Handler:    _TaskQueue_FetchInfo_Handler,
+		},
+		{
+			MethodName: "ReservePublishSuffix",
+			Handler:    _TaskQueue_ReservePublishSuffix_Handler,
 		},
 		{
 			MethodName: "UploadTemplate",

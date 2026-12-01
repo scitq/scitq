@@ -410,6 +410,11 @@ class TaskQueueStub(object):
                 request_serializer=taskqueue__pb2.FetchListRequest.SerializeToString,
                 response_deserializer=taskqueue__pb2.FetchInfoResponse.FromString,
                 _registered_method=True)
+        self.ReservePublishSuffix = channel.unary_unary(
+                '/taskqueue.TaskQueue/ReservePublishSuffix',
+                request_serializer=taskqueue__pb2.PublishSuffixRequest.SerializeToString,
+                response_deserializer=taskqueue__pb2.PublishSuffixResponse.FromString,
+                _registered_method=True)
         self.UploadTemplate = channel.unary_unary(
                 '/taskqueue.TaskQueue/UploadTemplate',
                 request_serializer=taskqueue__pb2.UploadTemplateRequest.SerializeToString,
@@ -1049,6 +1054,13 @@ class TaskQueueServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ReservePublishSuffix(self, request, context):
+        """Pick and reserve the {unique_suffix} of a workflow
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def UploadTemplate(self, request, context):
         """Template system
         """
@@ -1634,6 +1646,11 @@ def add_TaskQueueServicer_to_server(servicer, server):
                     servicer.FetchInfo,
                     request_deserializer=taskqueue__pb2.FetchListRequest.FromString,
                     response_serializer=taskqueue__pb2.FetchInfoResponse.SerializeToString,
+            ),
+            'ReservePublishSuffix': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReservePublishSuffix,
+                    request_deserializer=taskqueue__pb2.PublishSuffixRequest.FromString,
+                    response_serializer=taskqueue__pb2.PublishSuffixResponse.SerializeToString,
             ),
             'UploadTemplate': grpc.unary_unary_rpc_method_handler(
                     servicer.UploadTemplate,
@@ -3816,6 +3833,33 @@ class TaskQueue(object):
             '/taskqueue.TaskQueue/FetchInfo',
             taskqueue__pb2.FetchListRequest.SerializeToString,
             taskqueue__pb2.FetchInfoResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReservePublishSuffix(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/taskqueue.TaskQueue/ReservePublishSuffix',
+            taskqueue__pb2.PublishSuffixRequest.SerializeToString,
+            taskqueue__pb2.PublishSuffixResponse.FromString,
             options,
             channel_credentials,
             insecure,

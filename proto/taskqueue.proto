@@ -104,6 +104,7 @@ service TaskQueue {
     rpc GetWorkerStatsSummary  (WorkerStatsHistoryFilter) returns (WorkerStatsSummary);
     rpc FetchList (FetchListRequest) returns (FetchListResponse);
     rpc FetchInfo (FetchListRequest) returns (FetchInfoResponse);
+    rpc ReservePublishSuffix (PublishSuffixRequest) returns (PublishSuffixResponse); // Pick and reserve the {unique_suffix} of a workflow
     // Template system
     rpc UploadTemplate(UploadTemplateRequest) returns (UploadTemplateResponse);
     rpc DownloadTemplate(DownloadTemplateRequest) returns (FileContent);
@@ -1582,6 +1583,19 @@ message FetchListRequest {
 
 message FetchListResponse {
   repeated string files = 1; // Absolute paths from the given URI
+}
+
+// Pick the first suffix ("", "-1", … "-10") for which every
+// <prefix><suffix>/ folder is free, and reserve those folders for the
+// workflow. A folder is free when no other workflow has reserved it and it
+// holds no files directly (sub-folders do not count).
+message PublishSuffixRequest {
+  int32 workflow_id = 1;
+  repeated string prefixes = 2; // publish path up to {unique_suffix}, workflow-scope values substituted
+}
+
+message PublishSuffixResponse {
+  string suffix = 1;
 }
 
 message FetchInfoResponse {

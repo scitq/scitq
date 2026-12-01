@@ -3593,6 +3593,33 @@ export interface FetchListResponse {
     files: string[]; // Absolute paths from the given URI
 }
 /**
+ * Pick the first suffix ("", "-1", … "-10") for which every
+ * <prefix><suffix>/ folder is free, and reserve those folders for the
+ * workflow. A folder is free when no other workflow has reserved it and it
+ * holds no files directly (sub-folders do not count).
+ *
+ * @generated from protobuf message taskqueue.PublishSuffixRequest
+ */
+export interface PublishSuffixRequest {
+    /**
+     * @generated from protobuf field: int32 workflow_id = 1
+     */
+    workflowId: number;
+    /**
+     * @generated from protobuf field: repeated string prefixes = 2
+     */
+    prefixes: string[]; // publish path up to {unique_suffix}, workflow-scope values substituted
+}
+/**
+ * @generated from protobuf message taskqueue.PublishSuffixResponse
+ */
+export interface PublishSuffixResponse {
+    /**
+     * @generated from protobuf field: string suffix = 1
+     */
+    suffix: string;
+}
+/**
  * @generated from protobuf message taskqueue.FetchInfoResponse
  */
 export interface FetchInfoResponse {
@@ -14163,6 +14190,108 @@ class FetchListResponse$Type extends MessageType<FetchListResponse> {
  */
 export const FetchListResponse = new FetchListResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
+class PublishSuffixRequest$Type extends MessageType<PublishSuffixRequest> {
+    constructor() {
+        super("taskqueue.PublishSuffixRequest", [
+            { no: 1, name: "workflow_id", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 2, name: "prefixes", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<PublishSuffixRequest>): PublishSuffixRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.workflowId = 0;
+        message.prefixes = [];
+        if (value !== undefined)
+            reflectionMergePartial<PublishSuffixRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: PublishSuffixRequest): PublishSuffixRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* int32 workflow_id */ 1:
+                    message.workflowId = reader.int32();
+                    break;
+                case /* repeated string prefixes */ 2:
+                    message.prefixes.push(reader.string());
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: PublishSuffixRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* int32 workflow_id = 1; */
+        if (message.workflowId !== 0)
+            writer.tag(1, WireType.Varint).int32(message.workflowId);
+        /* repeated string prefixes = 2; */
+        for (let i = 0; i < message.prefixes.length; i++)
+            writer.tag(2, WireType.LengthDelimited).string(message.prefixes[i]);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message taskqueue.PublishSuffixRequest
+ */
+export const PublishSuffixRequest = new PublishSuffixRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class PublishSuffixResponse$Type extends MessageType<PublishSuffixResponse> {
+    constructor() {
+        super("taskqueue.PublishSuffixResponse", [
+            { no: 1, name: "suffix", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<PublishSuffixResponse>): PublishSuffixResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.suffix = "";
+        if (value !== undefined)
+            reflectionMergePartial<PublishSuffixResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: PublishSuffixResponse): PublishSuffixResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string suffix */ 1:
+                    message.suffix = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: PublishSuffixResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string suffix = 1; */
+        if (message.suffix !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.suffix);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message taskqueue.PublishSuffixResponse
+ */
+export const PublishSuffixResponse = new PublishSuffixResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
 class FetchInfoResponse$Type extends MessageType<FetchInfoResponse> {
     constructor() {
         super("taskqueue.FetchInfoResponse", [
@@ -17968,6 +18097,7 @@ export const TaskQueue = new ServiceType("taskqueue.TaskQueue", [
     { name: "GetWorkerStatsSummary", options: {}, I: WorkerStatsHistoryFilter, O: WorkerStatsSummary },
     { name: "FetchList", options: {}, I: FetchListRequest, O: FetchListResponse },
     { name: "FetchInfo", options: {}, I: FetchListRequest, O: FetchInfoResponse },
+    { name: "ReservePublishSuffix", options: {}, I: PublishSuffixRequest, O: PublishSuffixResponse },
     { name: "UploadTemplate", options: {}, I: UploadTemplateRequest, O: UploadTemplateResponse },
     { name: "DownloadTemplate", options: {}, I: DownloadTemplateRequest, O: FileContent },
     { name: "RunTemplate", options: {}, I: RunTemplateRequest, O: TemplateRun },

@@ -1822,16 +1822,22 @@ If `{workflow_id}` doesn't appear in any publish path, no substitution runs — 
     publish: "{params.results}/{workflow_name}{unique_suffix}/{SAMPLE}/bins/"
 ```
 
-On the **first** run into a clean parent folder, `{unique_suffix}` resolves to the empty string — the path is exactly `{params.results}/binning/{SAMPLE}/bins/`. On a **subsequent** run into the same parent, it resolves to `-1`, then `-2`, etc., producing `binning-1/`, `binning-2/`, and so on.
+On the **first** run into a free folder, `{unique_suffix}` resolves to the empty string — the path is exactly `{params.results}/binning/{SAMPLE}/bins/`. A later run into the same parent gets `-1`, then `-2`, etc., producing `binning-1/`, `binning-2/`, and so on.
 
 Resolution runs **once per workflow-submit** at `workflow.compile()`:
 
-- **New workflow** — the client lists the parent folder for each step that uses the placeholder, picks the first candidate (`""` then `-1`, `-2`, …) whose target folder is empty. One listing per unique parent prefix; if 10+ candidates all collide, the submit fails loudly rather than silently climbing.
-- **Extending an existing workflow** — the suffix is **derived from any existing task's publish URI** (no listing). Extends stay in the same folder as the original run — the same "extend accumulates into the same collection" semantic as `{workflow_id}`.
+- **New workflow** — the server picks the first candidate (`""` then `-1`, … `-10`) whose folders are free for every step that uses the placeholder, and **reserves** them for the workflow in the same operation. A folder is free when:
+    - no other workflow holds a reservation on it, and
+    - it holds no file directly. Sub-folders do not count, so a run publishing into `2M/` sits beside another run's `2M/jaguar/`.
+
+  The reservation is what protects a run whose results arrive hours after submission: a second workflow submitted in the meantime sees the reservation, not an empty folder, and takes the next suffix. Two workflows submitted at the same moment get distinct suffixes. A reservation lasts as long as its workflow and is released when the workflow is deleted. If all 11 candidates are taken, the submit fails rather than climbing further; it also fails when a folder cannot be listed (a credential error is not read as "empty").
+- **Extending an existing workflow** — the suffix is **derived from any existing task's publish URI** (no reservation call). Extends stay in the same folder as the original run — the same "extend accumulates into the same collection" semantic as `{workflow_id}`.
+
+The suffix must be followed by `/`, at the folder that receives the files. When the destination param ends with `/`, strip it first: `"{params.final_output|strip:/}{unique_suffix}/"`.
 
 Placement rule: `{unique_suffix}` must sit at a workflow-scope position — after `{workflow_name}` or param references, but **before** any iter var like `{SAMPLE}`. The template `.../{SAMPLE}{unique_suffix}/...` would make the suffix per-task, which isn't what the placeholder means.
 
-Compose freely with `{workflow_id}` and `{workflow_name}`; each of the three resolves independently and only when the corresponding placeholder appears in the template. If `{unique_suffix}` isn't used, no listing runs — zero cost for existing templates.
+Compose freely with `{workflow_id}` and `{workflow_name}`; each of the three resolves independently and only when the corresponding placeholder appears in the template. If `{unique_suffix}` isn't used, nothing is listed or reserved — zero cost for existing templates.
 
 ### `publish_mode: copy` — keep the workspace copy too
 

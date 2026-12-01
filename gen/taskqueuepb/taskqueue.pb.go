@@ -9460,6 +9460,106 @@ func (x *FetchListResponse) GetFiles() []string {
 	return nil
 }
 
+// Pick the first suffix ("", "-1", … "-10") for which every
+// <prefix><suffix>/ folder is free, and reserve those folders for the
+// workflow. A folder is free when no other workflow has reserved it and it
+// holds no files directly (sub-folders do not count).
+type PublishSuffixRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkflowId    int32                  `protobuf:"varint,1,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
+	Prefixes      []string               `protobuf:"bytes,2,rep,name=prefixes,proto3" json:"prefixes,omitempty"` // publish path up to {unique_suffix}, workflow-scope values substituted
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishSuffixRequest) Reset() {
+	*x = PublishSuffixRequest{}
+	mi := &file_taskqueue_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishSuffixRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishSuffixRequest) ProtoMessage() {}
+
+func (x *PublishSuffixRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_taskqueue_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishSuffixRequest.ProtoReflect.Descriptor instead.
+func (*PublishSuffixRequest) Descriptor() ([]byte, []int) {
+	return file_taskqueue_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *PublishSuffixRequest) GetWorkflowId() int32 {
+	if x != nil {
+		return x.WorkflowId
+	}
+	return 0
+}
+
+func (x *PublishSuffixRequest) GetPrefixes() []string {
+	if x != nil {
+		return x.Prefixes
+	}
+	return nil
+}
+
+type PublishSuffixResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Suffix        string                 `protobuf:"bytes,1,opt,name=suffix,proto3" json:"suffix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishSuffixResponse) Reset() {
+	*x = PublishSuffixResponse{}
+	mi := &file_taskqueue_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishSuffixResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishSuffixResponse) ProtoMessage() {}
+
+func (x *PublishSuffixResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_taskqueue_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishSuffixResponse.ProtoReflect.Descriptor instead.
+func (*PublishSuffixResponse) Descriptor() ([]byte, []int) {
+	return file_taskqueue_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *PublishSuffixResponse) GetSuffix() string {
+	if x != nil {
+		return x.Suffix
+	}
+	return ""
+}
+
 type FetchInfoResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Uri           string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
@@ -9474,7 +9574,7 @@ type FetchInfoResponse struct {
 
 func (x *FetchInfoResponse) Reset() {
 	*x = FetchInfoResponse{}
-	mi := &file_taskqueue_proto_msgTypes[115]
+	mi := &file_taskqueue_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9486,7 +9586,7 @@ func (x *FetchInfoResponse) String() string {
 func (*FetchInfoResponse) ProtoMessage() {}
 
 func (x *FetchInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[115]
+	mi := &file_taskqueue_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9499,7 +9599,7 @@ func (x *FetchInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchInfoResponse.ProtoReflect.Descriptor instead.
 func (*FetchInfoResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{115}
+	return file_taskqueue_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *FetchInfoResponse) GetUri() string {
@@ -9560,7 +9660,7 @@ type UploadTemplateRequest struct {
 
 func (x *UploadTemplateRequest) Reset() {
 	*x = UploadTemplateRequest{}
-	mi := &file_taskqueue_proto_msgTypes[116]
+	mi := &file_taskqueue_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9572,7 +9672,7 @@ func (x *UploadTemplateRequest) String() string {
 func (*UploadTemplateRequest) ProtoMessage() {}
 
 func (x *UploadTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[116]
+	mi := &file_taskqueue_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9585,7 +9685,7 @@ func (x *UploadTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadTemplateRequest.ProtoReflect.Descriptor instead.
 func (*UploadTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{116}
+	return file_taskqueue_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *UploadTemplateRequest) GetScript() []byte {
@@ -9632,7 +9732,7 @@ type UploadTemplateResponse struct {
 
 func (x *UploadTemplateResponse) Reset() {
 	*x = UploadTemplateResponse{}
-	mi := &file_taskqueue_proto_msgTypes[117]
+	mi := &file_taskqueue_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9644,7 +9744,7 @@ func (x *UploadTemplateResponse) String() string {
 func (*UploadTemplateResponse) ProtoMessage() {}
 
 func (x *UploadTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[117]
+	mi := &file_taskqueue_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9657,7 +9757,7 @@ func (x *UploadTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadTemplateResponse.ProtoReflect.Descriptor instead.
 func (*UploadTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{117}
+	return file_taskqueue_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *UploadTemplateResponse) GetSuccess() bool {
@@ -9737,7 +9837,7 @@ type RunTemplateRequest struct {
 
 func (x *RunTemplateRequest) Reset() {
 	*x = RunTemplateRequest{}
-	mi := &file_taskqueue_proto_msgTypes[118]
+	mi := &file_taskqueue_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9749,7 +9849,7 @@ func (x *RunTemplateRequest) String() string {
 func (*RunTemplateRequest) ProtoMessage() {}
 
 func (x *RunTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[118]
+	mi := &file_taskqueue_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9762,7 +9862,7 @@ func (x *RunTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTemplateRequest.ProtoReflect.Descriptor instead.
 func (*RunTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{118}
+	return file_taskqueue_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *RunTemplateRequest) GetWorkflowTemplateId() int32 {
@@ -9832,7 +9932,7 @@ type TemplateFilter struct {
 
 func (x *TemplateFilter) Reset() {
 	*x = TemplateFilter{}
-	mi := &file_taskqueue_proto_msgTypes[119]
+	mi := &file_taskqueue_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9844,7 +9944,7 @@ func (x *TemplateFilter) String() string {
 func (*TemplateFilter) ProtoMessage() {}
 
 func (x *TemplateFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[119]
+	mi := &file_taskqueue_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9857,7 +9957,7 @@ func (x *TemplateFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateFilter.ProtoReflect.Descriptor instead.
 func (*TemplateFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{119}
+	return file_taskqueue_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *TemplateFilter) GetWorkflowTemplateId() int32 {
@@ -9929,7 +10029,7 @@ type Template struct {
 
 func (x *Template) Reset() {
 	*x = Template{}
-	mi := &file_taskqueue_proto_msgTypes[120]
+	mi := &file_taskqueue_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9941,7 +10041,7 @@ func (x *Template) String() string {
 func (*Template) ProtoMessage() {}
 
 func (x *Template) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[120]
+	mi := &file_taskqueue_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9954,7 +10054,7 @@ func (x *Template) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Template.ProtoReflect.Descriptor instead.
 func (*Template) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{120}
+	return file_taskqueue_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *Template) GetWorkflowTemplateId() int32 {
@@ -10045,7 +10145,7 @@ type UpdateTemplateRequest struct {
 
 func (x *UpdateTemplateRequest) Reset() {
 	*x = UpdateTemplateRequest{}
-	mi := &file_taskqueue_proto_msgTypes[121]
+	mi := &file_taskqueue_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10057,7 +10157,7 @@ func (x *UpdateTemplateRequest) String() string {
 func (*UpdateTemplateRequest) ProtoMessage() {}
 
 func (x *UpdateTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[121]
+	mi := &file_taskqueue_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10070,7 +10170,7 @@ func (x *UpdateTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTemplateRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{121}
+	return file_taskqueue_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *UpdateTemplateRequest) GetWorkflowTemplateId() int32 {
@@ -10103,7 +10203,7 @@ type TemplateList struct {
 
 func (x *TemplateList) Reset() {
 	*x = TemplateList{}
-	mi := &file_taskqueue_proto_msgTypes[122]
+	mi := &file_taskqueue_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10115,7 +10215,7 @@ func (x *TemplateList) String() string {
 func (*TemplateList) ProtoMessage() {}
 
 func (x *TemplateList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[122]
+	mi := &file_taskqueue_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10128,7 +10228,7 @@ func (x *TemplateList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateList.ProtoReflect.Descriptor instead.
 func (*TemplateList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{122}
+	return file_taskqueue_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *TemplateList) GetTemplates() []*Template {
@@ -10166,7 +10266,7 @@ type TemplateRun struct {
 
 func (x *TemplateRun) Reset() {
 	*x = TemplateRun{}
-	mi := &file_taskqueue_proto_msgTypes[123]
+	mi := &file_taskqueue_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10178,7 +10278,7 @@ func (x *TemplateRun) String() string {
 func (*TemplateRun) ProtoMessage() {}
 
 func (x *TemplateRun) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[123]
+	mi := &file_taskqueue_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10191,7 +10291,7 @@ func (x *TemplateRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateRun.ProtoReflect.Descriptor instead.
 func (*TemplateRun) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{123}
+	return file_taskqueue_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *TemplateRun) GetTemplateRunId() int32 {
@@ -10308,7 +10408,7 @@ type TemplateRunList struct {
 
 func (x *TemplateRunList) Reset() {
 	*x = TemplateRunList{}
-	mi := &file_taskqueue_proto_msgTypes[124]
+	mi := &file_taskqueue_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10320,7 +10420,7 @@ func (x *TemplateRunList) String() string {
 func (*TemplateRunList) ProtoMessage() {}
 
 func (x *TemplateRunList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[124]
+	mi := &file_taskqueue_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10333,7 +10433,7 @@ func (x *TemplateRunList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateRunList.ProtoReflect.Descriptor instead.
 func (*TemplateRunList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{124}
+	return file_taskqueue_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *TemplateRunList) GetRuns() []*TemplateRun {
@@ -10353,7 +10453,7 @@ type TemplateRunFilter struct {
 
 func (x *TemplateRunFilter) Reset() {
 	*x = TemplateRunFilter{}
-	mi := &file_taskqueue_proto_msgTypes[125]
+	mi := &file_taskqueue_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10365,7 +10465,7 @@ func (x *TemplateRunFilter) String() string {
 func (*TemplateRunFilter) ProtoMessage() {}
 
 func (x *TemplateRunFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[125]
+	mi := &file_taskqueue_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10378,7 +10478,7 @@ func (x *TemplateRunFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateRunFilter.ProtoReflect.Descriptor instead.
 func (*TemplateRunFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{125}
+	return file_taskqueue_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *TemplateRunFilter) GetWorkflowTemplateId() int32 {
@@ -10410,7 +10510,7 @@ type UpdateTemplateRunRequest struct {
 
 func (x *UpdateTemplateRunRequest) Reset() {
 	*x = UpdateTemplateRunRequest{}
-	mi := &file_taskqueue_proto_msgTypes[126]
+	mi := &file_taskqueue_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10422,7 +10522,7 @@ func (x *UpdateTemplateRunRequest) String() string {
 func (*UpdateTemplateRunRequest) ProtoMessage() {}
 
 func (x *UpdateTemplateRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[126]
+	mi := &file_taskqueue_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10435,7 +10535,7 @@ func (x *UpdateTemplateRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTemplateRunRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTemplateRunRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{126}
+	return file_taskqueue_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *UpdateTemplateRunRequest) GetTemplateRunId() int32 {
@@ -10476,7 +10576,7 @@ type WorkspaceRootRequest struct {
 
 func (x *WorkspaceRootRequest) Reset() {
 	*x = WorkspaceRootRequest{}
-	mi := &file_taskqueue_proto_msgTypes[127]
+	mi := &file_taskqueue_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10488,7 +10588,7 @@ func (x *WorkspaceRootRequest) String() string {
 func (*WorkspaceRootRequest) ProtoMessage() {}
 
 func (x *WorkspaceRootRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[127]
+	mi := &file_taskqueue_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10501,7 +10601,7 @@ func (x *WorkspaceRootRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceRootRequest.ProtoReflect.Descriptor instead.
 func (*WorkspaceRootRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{127}
+	return file_taskqueue_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *WorkspaceRootRequest) GetProvider() string {
@@ -10527,7 +10627,7 @@ type WorkspaceRootResponse struct {
 
 func (x *WorkspaceRootResponse) Reset() {
 	*x = WorkspaceRootResponse{}
-	mi := &file_taskqueue_proto_msgTypes[128]
+	mi := &file_taskqueue_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10539,7 +10639,7 @@ func (x *WorkspaceRootResponse) String() string {
 func (*WorkspaceRootResponse) ProtoMessage() {}
 
 func (x *WorkspaceRootResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[128]
+	mi := &file_taskqueue_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10552,7 +10652,7 @@ func (x *WorkspaceRootResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceRootResponse.ProtoReflect.Descriptor instead.
 func (*WorkspaceRootResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{128}
+	return file_taskqueue_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *WorkspaceRootResponse) GetRootUri() string {
@@ -10571,7 +10671,7 @@ type DeleteTemplateRunRequest struct {
 
 func (x *DeleteTemplateRunRequest) Reset() {
 	*x = DeleteTemplateRunRequest{}
-	mi := &file_taskqueue_proto_msgTypes[129]
+	mi := &file_taskqueue_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10583,7 +10683,7 @@ func (x *DeleteTemplateRunRequest) String() string {
 func (*DeleteTemplateRunRequest) ProtoMessage() {}
 
 func (x *DeleteTemplateRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[129]
+	mi := &file_taskqueue_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10596,7 +10696,7 @@ func (x *DeleteTemplateRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTemplateRunRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTemplateRunRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{129}
+	return file_taskqueue_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *DeleteTemplateRunRequest) GetTemplateRunId() int32 {
@@ -10624,7 +10724,7 @@ type RegisterAdhocRunRequest struct {
 
 func (x *RegisterAdhocRunRequest) Reset() {
 	*x = RegisterAdhocRunRequest{}
-	mi := &file_taskqueue_proto_msgTypes[130]
+	mi := &file_taskqueue_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10636,7 +10736,7 @@ func (x *RegisterAdhocRunRequest) String() string {
 func (*RegisterAdhocRunRequest) ProtoMessage() {}
 
 func (x *RegisterAdhocRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[130]
+	mi := &file_taskqueue_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10649,7 +10749,7 @@ func (x *RegisterAdhocRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterAdhocRunRequest.ProtoReflect.Descriptor instead.
 func (*RegisterAdhocRunRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{130}
+	return file_taskqueue_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *RegisterAdhocRunRequest) GetScriptName() string {
@@ -10692,7 +10792,7 @@ type DownloadTemplateRequest struct {
 
 func (x *DownloadTemplateRequest) Reset() {
 	*x = DownloadTemplateRequest{}
-	mi := &file_taskqueue_proto_msgTypes[131]
+	mi := &file_taskqueue_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10704,7 +10804,7 @@ func (x *DownloadTemplateRequest) String() string {
 func (*DownloadTemplateRequest) ProtoMessage() {}
 
 func (x *DownloadTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[131]
+	mi := &file_taskqueue_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10717,7 +10817,7 @@ func (x *DownloadTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadTemplateRequest.ProtoReflect.Descriptor instead.
 func (*DownloadTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{131}
+	return file_taskqueue_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *DownloadTemplateRequest) GetWorkflowTemplateId() int32 {
@@ -10753,7 +10853,7 @@ type UploadModuleRequest struct {
 
 func (x *UploadModuleRequest) Reset() {
 	*x = UploadModuleRequest{}
-	mi := &file_taskqueue_proto_msgTypes[132]
+	mi := &file_taskqueue_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10765,7 +10865,7 @@ func (x *UploadModuleRequest) String() string {
 func (*UploadModuleRequest) ProtoMessage() {}
 
 func (x *UploadModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[132]
+	mi := &file_taskqueue_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10778,7 +10878,7 @@ func (x *UploadModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadModuleRequest.ProtoReflect.Descriptor instead.
 func (*UploadModuleRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{132}
+	return file_taskqueue_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *UploadModuleRequest) GetFilename() string {
@@ -10814,7 +10914,7 @@ type ModuleList struct {
 
 func (x *ModuleList) Reset() {
 	*x = ModuleList{}
-	mi := &file_taskqueue_proto_msgTypes[133]
+	mi := &file_taskqueue_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10826,7 +10926,7 @@ func (x *ModuleList) String() string {
 func (*ModuleList) ProtoMessage() {}
 
 func (x *ModuleList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[133]
+	mi := &file_taskqueue_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10839,7 +10939,7 @@ func (x *ModuleList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleList.ProtoReflect.Descriptor instead.
 func (*ModuleList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{133}
+	return file_taskqueue_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *ModuleList) GetModules() []string {
@@ -10868,7 +10968,7 @@ type ModuleEntry struct {
 
 func (x *ModuleEntry) Reset() {
 	*x = ModuleEntry{}
-	mi := &file_taskqueue_proto_msgTypes[134]
+	mi := &file_taskqueue_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10880,7 +10980,7 @@ func (x *ModuleEntry) String() string {
 func (*ModuleEntry) ProtoMessage() {}
 
 func (x *ModuleEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[134]
+	mi := &file_taskqueue_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10893,7 +10993,7 @@ func (x *ModuleEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleEntry.ProtoReflect.Descriptor instead.
 func (*ModuleEntry) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{134}
+	return file_taskqueue_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *ModuleEntry) GetPath() string {
@@ -10953,7 +11053,7 @@ type ModuleListFilter struct {
 
 func (x *ModuleListFilter) Reset() {
 	*x = ModuleListFilter{}
-	mi := &file_taskqueue_proto_msgTypes[135]
+	mi := &file_taskqueue_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10965,7 +11065,7 @@ func (x *ModuleListFilter) String() string {
 func (*ModuleListFilter) ProtoMessage() {}
 
 func (x *ModuleListFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[135]
+	mi := &file_taskqueue_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10978,7 +11078,7 @@ func (x *ModuleListFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleListFilter.ProtoReflect.Descriptor instead.
 func (*ModuleListFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{135}
+	return file_taskqueue_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *ModuleListFilter) GetPath() string {
@@ -11018,7 +11118,7 @@ type DownloadModuleRequest struct {
 
 func (x *DownloadModuleRequest) Reset() {
 	*x = DownloadModuleRequest{}
-	mi := &file_taskqueue_proto_msgTypes[136]
+	mi := &file_taskqueue_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11030,7 +11130,7 @@ func (x *DownloadModuleRequest) String() string {
 func (*DownloadModuleRequest) ProtoMessage() {}
 
 func (x *DownloadModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[136]
+	mi := &file_taskqueue_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11043,7 +11143,7 @@ func (x *DownloadModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadModuleRequest.ProtoReflect.Descriptor instead.
 func (*DownloadModuleRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{136}
+	return file_taskqueue_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *DownloadModuleRequest) GetFilename() string {
@@ -11066,7 +11166,7 @@ type DeleteModuleRequest struct {
 
 func (x *DeleteModuleRequest) Reset() {
 	*x = DeleteModuleRequest{}
-	mi := &file_taskqueue_proto_msgTypes[137]
+	mi := &file_taskqueue_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11078,7 +11178,7 @@ func (x *DeleteModuleRequest) String() string {
 func (*DeleteModuleRequest) ProtoMessage() {}
 
 func (x *DeleteModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[137]
+	mi := &file_taskqueue_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11091,7 +11191,7 @@ func (x *DeleteModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteModuleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteModuleRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{137}
+	return file_taskqueue_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *DeleteModuleRequest) GetPath() string {
@@ -11122,7 +11222,7 @@ type UpgradeBundledModulesRequest struct {
 
 func (x *UpgradeBundledModulesRequest) Reset() {
 	*x = UpgradeBundledModulesRequest{}
-	mi := &file_taskqueue_proto_msgTypes[138]
+	mi := &file_taskqueue_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11134,7 +11234,7 @@ func (x *UpgradeBundledModulesRequest) String() string {
 func (*UpgradeBundledModulesRequest) ProtoMessage() {}
 
 func (x *UpgradeBundledModulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[138]
+	mi := &file_taskqueue_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11147,7 +11247,7 @@ func (x *UpgradeBundledModulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpgradeBundledModulesRequest.ProtoReflect.Descriptor instead.
 func (*UpgradeBundledModulesRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{138}
+	return file_taskqueue_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *UpgradeBundledModulesRequest) GetApply() bool {
@@ -11175,7 +11275,7 @@ type UpgradeBundledModulesResponse struct {
 
 func (x *UpgradeBundledModulesResponse) Reset() {
 	*x = UpgradeBundledModulesResponse{}
-	mi := &file_taskqueue_proto_msgTypes[139]
+	mi := &file_taskqueue_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11187,7 +11287,7 @@ func (x *UpgradeBundledModulesResponse) String() string {
 func (*UpgradeBundledModulesResponse) ProtoMessage() {}
 
 func (x *UpgradeBundledModulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[139]
+	mi := &file_taskqueue_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11200,7 +11300,7 @@ func (x *UpgradeBundledModulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpgradeBundledModulesResponse.ProtoReflect.Descriptor instead.
 func (*UpgradeBundledModulesResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{139}
+	return file_taskqueue_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *UpgradeBundledModulesResponse) GetReport() string {
@@ -11256,7 +11356,7 @@ type ModuleOriginRequest struct {
 
 func (x *ModuleOriginRequest) Reset() {
 	*x = ModuleOriginRequest{}
-	mi := &file_taskqueue_proto_msgTypes[140]
+	mi := &file_taskqueue_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11268,7 +11368,7 @@ func (x *ModuleOriginRequest) String() string {
 func (*ModuleOriginRequest) ProtoMessage() {}
 
 func (x *ModuleOriginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[140]
+	mi := &file_taskqueue_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11281,7 +11381,7 @@ func (x *ModuleOriginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleOriginRequest.ProtoReflect.Descriptor instead.
 func (*ModuleOriginRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{140}
+	return file_taskqueue_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *ModuleOriginRequest) GetPath() string {
@@ -11315,7 +11415,7 @@ type ModuleOriginResponse struct {
 
 func (x *ModuleOriginResponse) Reset() {
 	*x = ModuleOriginResponse{}
-	mi := &file_taskqueue_proto_msgTypes[141]
+	mi := &file_taskqueue_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11327,7 +11427,7 @@ func (x *ModuleOriginResponse) String() string {
 func (*ModuleOriginResponse) ProtoMessage() {}
 
 func (x *ModuleOriginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[141]
+	mi := &file_taskqueue_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11340,7 +11440,7 @@ func (x *ModuleOriginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleOriginResponse.ProtoReflect.Descriptor instead.
 func (*ModuleOriginResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{141}
+	return file_taskqueue_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *ModuleOriginResponse) GetPath() string {
@@ -11420,7 +11520,7 @@ type ForkModuleRequest struct {
 
 func (x *ForkModuleRequest) Reset() {
 	*x = ForkModuleRequest{}
-	mi := &file_taskqueue_proto_msgTypes[142]
+	mi := &file_taskqueue_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11432,7 +11532,7 @@ func (x *ForkModuleRequest) String() string {
 func (*ForkModuleRequest) ProtoMessage() {}
 
 func (x *ForkModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[142]
+	mi := &file_taskqueue_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11445,7 +11545,7 @@ func (x *ForkModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkModuleRequest.ProtoReflect.Descriptor instead.
 func (*ForkModuleRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{142}
+	return file_taskqueue_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ForkModuleRequest) GetSourcePath() string {
@@ -11479,7 +11579,7 @@ type FileContent struct {
 
 func (x *FileContent) Reset() {
 	*x = FileContent{}
-	mi := &file_taskqueue_proto_msgTypes[143]
+	mi := &file_taskqueue_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11491,7 +11591,7 @@ func (x *FileContent) String() string {
 func (*FileContent) ProtoMessage() {}
 
 func (x *FileContent) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[143]
+	mi := &file_taskqueue_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11504,7 +11604,7 @@ func (x *FileContent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileContent.ProtoReflect.Descriptor instead.
 func (*FileContent) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{143}
+	return file_taskqueue_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *FileContent) GetFilename() string {
@@ -11533,7 +11633,7 @@ type ResourceSpec struct {
 
 func (x *ResourceSpec) Reset() {
 	*x = ResourceSpec{}
-	mi := &file_taskqueue_proto_msgTypes[144]
+	mi := &file_taskqueue_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11545,7 +11645,7 @@ func (x *ResourceSpec) String() string {
 func (*ResourceSpec) ProtoMessage() {}
 
 func (x *ResourceSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[144]
+	mi := &file_taskqueue_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11558,7 +11658,7 @@ func (x *ResourceSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceSpec.ProtoReflect.Descriptor instead.
 func (*ResourceSpec) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{144}
+	return file_taskqueue_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *ResourceSpec) GetWorkerId() string {
@@ -11604,7 +11704,7 @@ type WorkerEvent struct {
 
 func (x *WorkerEvent) Reset() {
 	*x = WorkerEvent{}
-	mi := &file_taskqueue_proto_msgTypes[145]
+	mi := &file_taskqueue_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11616,7 +11716,7 @@ func (x *WorkerEvent) String() string {
 func (*WorkerEvent) ProtoMessage() {}
 
 func (x *WorkerEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[145]
+	mi := &file_taskqueue_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11629,7 +11729,7 @@ func (x *WorkerEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEvent.ProtoReflect.Descriptor instead.
 func (*WorkerEvent) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{145}
+	return file_taskqueue_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *WorkerEvent) GetWorkerId() int32 {
@@ -11687,7 +11787,7 @@ type WorkerEventFilter struct {
 
 func (x *WorkerEventFilter) Reset() {
 	*x = WorkerEventFilter{}
-	mi := &file_taskqueue_proto_msgTypes[146]
+	mi := &file_taskqueue_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11699,7 +11799,7 @@ func (x *WorkerEventFilter) String() string {
 func (*WorkerEventFilter) ProtoMessage() {}
 
 func (x *WorkerEventFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[146]
+	mi := &file_taskqueue_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11712,7 +11812,7 @@ func (x *WorkerEventFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventFilter.ProtoReflect.Descriptor instead.
 func (*WorkerEventFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{146}
+	return file_taskqueue_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *WorkerEventFilter) GetWorkerId() int32 {
@@ -11766,7 +11866,7 @@ type WorkerEventRecord struct {
 
 func (x *WorkerEventRecord) Reset() {
 	*x = WorkerEventRecord{}
-	mi := &file_taskqueue_proto_msgTypes[147]
+	mi := &file_taskqueue_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11778,7 +11878,7 @@ func (x *WorkerEventRecord) String() string {
 func (*WorkerEventRecord) ProtoMessage() {}
 
 func (x *WorkerEventRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[147]
+	mi := &file_taskqueue_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11791,7 +11891,7 @@ func (x *WorkerEventRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventRecord.ProtoReflect.Descriptor instead.
 func (*WorkerEventRecord) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{147}
+	return file_taskqueue_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *WorkerEventRecord) GetEventId() int32 {
@@ -11859,7 +11959,7 @@ type WorkerEventList struct {
 
 func (x *WorkerEventList) Reset() {
 	*x = WorkerEventList{}
-	mi := &file_taskqueue_proto_msgTypes[148]
+	mi := &file_taskqueue_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11871,7 +11971,7 @@ func (x *WorkerEventList) String() string {
 func (*WorkerEventList) ProtoMessage() {}
 
 func (x *WorkerEventList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[148]
+	mi := &file_taskqueue_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11884,7 +11984,7 @@ func (x *WorkerEventList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventList.ProtoReflect.Descriptor instead.
 func (*WorkerEventList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{148}
+	return file_taskqueue_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *WorkerEventList) GetEvents() []*WorkerEventRecord {
@@ -11903,7 +12003,7 @@ type WorkerEventId struct {
 
 func (x *WorkerEventId) Reset() {
 	*x = WorkerEventId{}
-	mi := &file_taskqueue_proto_msgTypes[149]
+	mi := &file_taskqueue_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11915,7 +12015,7 @@ func (x *WorkerEventId) String() string {
 func (*WorkerEventId) ProtoMessage() {}
 
 func (x *WorkerEventId) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[149]
+	mi := &file_taskqueue_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11928,7 +12028,7 @@ func (x *WorkerEventId) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventId.ProtoReflect.Descriptor instead.
 func (*WorkerEventId) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{149}
+	return file_taskqueue_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *WorkerEventId) GetEventId() int32 {
@@ -11953,7 +12053,7 @@ type AuditFilter struct {
 
 func (x *AuditFilter) Reset() {
 	*x = AuditFilter{}
-	mi := &file_taskqueue_proto_msgTypes[150]
+	mi := &file_taskqueue_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11965,7 +12065,7 @@ func (x *AuditFilter) String() string {
 func (*AuditFilter) ProtoMessage() {}
 
 func (x *AuditFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[150]
+	mi := &file_taskqueue_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11978,7 +12078,7 @@ func (x *AuditFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditFilter.ProtoReflect.Descriptor instead.
 func (*AuditFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{150}
+	return file_taskqueue_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *AuditFilter) GetObjectKind() string {
@@ -12034,7 +12134,7 @@ type AuditEvent struct {
 
 func (x *AuditEvent) Reset() {
 	*x = AuditEvent{}
-	mi := &file_taskqueue_proto_msgTypes[151]
+	mi := &file_taskqueue_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12046,7 +12146,7 @@ func (x *AuditEvent) String() string {
 func (*AuditEvent) ProtoMessage() {}
 
 func (x *AuditEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[151]
+	mi := &file_taskqueue_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12059,7 +12159,7 @@ func (x *AuditEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEvent.ProtoReflect.Descriptor instead.
 func (*AuditEvent) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{151}
+	return file_taskqueue_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *AuditEvent) GetAuditId() int64 {
@@ -12141,7 +12241,7 @@ type AuditEventList struct {
 
 func (x *AuditEventList) Reset() {
 	*x = AuditEventList{}
-	mi := &file_taskqueue_proto_msgTypes[152]
+	mi := &file_taskqueue_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12153,7 +12253,7 @@ func (x *AuditEventList) String() string {
 func (*AuditEventList) ProtoMessage() {}
 
 func (x *AuditEventList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[152]
+	mi := &file_taskqueue_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12166,7 +12266,7 @@ func (x *AuditEventList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEventList.ProtoReflect.Descriptor instead.
 func (*AuditEventList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{152}
+	return file_taskqueue_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *AuditEventList) GetEvents() []*AuditEvent {
@@ -12185,7 +12285,7 @@ type AuditPruneRequest struct {
 
 func (x *AuditPruneRequest) Reset() {
 	*x = AuditPruneRequest{}
-	mi := &file_taskqueue_proto_msgTypes[153]
+	mi := &file_taskqueue_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12197,7 +12297,7 @@ func (x *AuditPruneRequest) String() string {
 func (*AuditPruneRequest) ProtoMessage() {}
 
 func (x *AuditPruneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[153]
+	mi := &file_taskqueue_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12210,7 +12310,7 @@ func (x *AuditPruneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditPruneRequest.ProtoReflect.Descriptor instead.
 func (*AuditPruneRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{153}
+	return file_taskqueue_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *AuditPruneRequest) GetOlderThanDays() int32 {
@@ -12229,7 +12329,7 @@ type AuditPruneResult struct {
 
 func (x *AuditPruneResult) Reset() {
 	*x = AuditPruneResult{}
-	mi := &file_taskqueue_proto_msgTypes[154]
+	mi := &file_taskqueue_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12241,7 +12341,7 @@ func (x *AuditPruneResult) String() string {
 func (*AuditPruneResult) ProtoMessage() {}
 
 func (x *AuditPruneResult) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[154]
+	mi := &file_taskqueue_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12254,7 +12354,7 @@ func (x *AuditPruneResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditPruneResult.ProtoReflect.Descriptor instead.
 func (*AuditPruneResult) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{154}
+	return file_taskqueue_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *AuditPruneResult) GetDeleted() int64 {
@@ -12277,7 +12377,7 @@ type WorkerEventPruneFilter struct {
 
 func (x *WorkerEventPruneFilter) Reset() {
 	*x = WorkerEventPruneFilter{}
-	mi := &file_taskqueue_proto_msgTypes[155]
+	mi := &file_taskqueue_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12289,7 +12389,7 @@ func (x *WorkerEventPruneFilter) String() string {
 func (*WorkerEventPruneFilter) ProtoMessage() {}
 
 func (x *WorkerEventPruneFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[155]
+	mi := &file_taskqueue_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12302,7 +12402,7 @@ func (x *WorkerEventPruneFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventPruneFilter.ProtoReflect.Descriptor instead.
 func (*WorkerEventPruneFilter) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{155}
+	return file_taskqueue_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *WorkerEventPruneFilter) GetBefore() string {
@@ -12350,7 +12450,7 @@ type WorkerEventPruneResult struct {
 
 func (x *WorkerEventPruneResult) Reset() {
 	*x = WorkerEventPruneResult{}
-	mi := &file_taskqueue_proto_msgTypes[156]
+	mi := &file_taskqueue_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12362,7 +12462,7 @@ func (x *WorkerEventPruneResult) String() string {
 func (*WorkerEventPruneResult) ProtoMessage() {}
 
 func (x *WorkerEventPruneResult) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[156]
+	mi := &file_taskqueue_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12375,7 +12475,7 @@ func (x *WorkerEventPruneResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerEventPruneResult.ProtoReflect.Descriptor instead.
 func (*WorkerEventPruneResult) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{156}
+	return file_taskqueue_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *WorkerEventPruneResult) GetMatched() int32 {
@@ -12403,7 +12503,7 @@ type Provider struct {
 
 func (x *Provider) Reset() {
 	*x = Provider{}
-	mi := &file_taskqueue_proto_msgTypes[157]
+	mi := &file_taskqueue_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12415,7 +12515,7 @@ func (x *Provider) String() string {
 func (*Provider) ProtoMessage() {}
 
 func (x *Provider) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[157]
+	mi := &file_taskqueue_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12428,7 +12528,7 @@ func (x *Provider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Provider.ProtoReflect.Descriptor instead.
 func (*Provider) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{157}
+	return file_taskqueue_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *Provider) GetProviderId() int32 {
@@ -12461,7 +12561,7 @@ type ProviderList struct {
 
 func (x *ProviderList) Reset() {
 	*x = ProviderList{}
-	mi := &file_taskqueue_proto_msgTypes[158]
+	mi := &file_taskqueue_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12473,7 +12573,7 @@ func (x *ProviderList) String() string {
 func (*ProviderList) ProtoMessage() {}
 
 func (x *ProviderList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[158]
+	mi := &file_taskqueue_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12486,7 +12586,7 @@ func (x *ProviderList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderList.ProtoReflect.Descriptor instead.
 func (*ProviderList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{158}
+	return file_taskqueue_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *ProviderList) GetProviders() []*Provider {
@@ -12508,7 +12608,7 @@ type Region struct {
 
 func (x *Region) Reset() {
 	*x = Region{}
-	mi := &file_taskqueue_proto_msgTypes[159]
+	mi := &file_taskqueue_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12520,7 +12620,7 @@ func (x *Region) String() string {
 func (*Region) ProtoMessage() {}
 
 func (x *Region) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[159]
+	mi := &file_taskqueue_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12533,7 +12633,7 @@ func (x *Region) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Region.ProtoReflect.Descriptor instead.
 func (*Region) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{159}
+	return file_taskqueue_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *Region) GetRegionId() int32 {
@@ -12573,7 +12673,7 @@ type RegionList struct {
 
 func (x *RegionList) Reset() {
 	*x = RegionList{}
-	mi := &file_taskqueue_proto_msgTypes[160]
+	mi := &file_taskqueue_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12585,7 +12685,7 @@ func (x *RegionList) String() string {
 func (*RegionList) ProtoMessage() {}
 
 func (x *RegionList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[160]
+	mi := &file_taskqueue_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12598,7 +12698,7 @@ func (x *RegionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionList.ProtoReflect.Descriptor instead.
 func (*RegionList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{160}
+	return file_taskqueue_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *RegionList) GetRegions() []*Region {
@@ -12635,7 +12735,7 @@ type RegionQuota struct {
 
 func (x *RegionQuota) Reset() {
 	*x = RegionQuota{}
-	mi := &file_taskqueue_proto_msgTypes[161]
+	mi := &file_taskqueue_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12647,7 +12747,7 @@ func (x *RegionQuota) String() string {
 func (*RegionQuota) ProtoMessage() {}
 
 func (x *RegionQuota) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[161]
+	mi := &file_taskqueue_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12660,7 +12760,7 @@ func (x *RegionQuota) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionQuota.ProtoReflect.Descriptor instead.
 func (*RegionQuota) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{161}
+	return file_taskqueue_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *RegionQuota) GetProvider() string {
@@ -12784,7 +12884,7 @@ type QuotaList struct {
 
 func (x *QuotaList) Reset() {
 	*x = QuotaList{}
-	mi := &file_taskqueue_proto_msgTypes[162]
+	mi := &file_taskqueue_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12796,7 +12896,7 @@ func (x *QuotaList) String() string {
 func (*QuotaList) ProtoMessage() {}
 
 func (x *QuotaList) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[162]
+	mi := &file_taskqueue_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12809,7 +12909,7 @@ func (x *QuotaList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuotaList.ProtoReflect.Descriptor instead.
 func (*QuotaList) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{162}
+	return file_taskqueue_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *QuotaList) GetQuotas() []*RegionQuota {
@@ -12841,7 +12941,7 @@ type FlavorCreateRequest struct {
 
 func (x *FlavorCreateRequest) Reset() {
 	*x = FlavorCreateRequest{}
-	mi := &file_taskqueue_proto_msgTypes[163]
+	mi := &file_taskqueue_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12853,7 +12953,7 @@ func (x *FlavorCreateRequest) String() string {
 func (*FlavorCreateRequest) ProtoMessage() {}
 
 func (x *FlavorCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[163]
+	mi := &file_taskqueue_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12866,7 +12966,7 @@ func (x *FlavorCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlavorCreateRequest.ProtoReflect.Descriptor instead.
 func (*FlavorCreateRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{163}
+	return file_taskqueue_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *FlavorCreateRequest) GetProviderName() string {
@@ -12976,7 +13076,7 @@ type FlavorId struct {
 
 func (x *FlavorId) Reset() {
 	*x = FlavorId{}
-	mi := &file_taskqueue_proto_msgTypes[164]
+	mi := &file_taskqueue_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12988,7 +13088,7 @@ func (x *FlavorId) String() string {
 func (*FlavorId) ProtoMessage() {}
 
 func (x *FlavorId) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[164]
+	mi := &file_taskqueue_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13001,7 +13101,7 @@ func (x *FlavorId) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlavorId.ProtoReflect.Descriptor instead.
 func (*FlavorId) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{164}
+	return file_taskqueue_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *FlavorId) GetFlavorId() int32 {
@@ -13020,7 +13120,7 @@ type TaskStatusCountsRequest struct {
 
 func (x *TaskStatusCountsRequest) Reset() {
 	*x = TaskStatusCountsRequest{}
-	mi := &file_taskqueue_proto_msgTypes[165]
+	mi := &file_taskqueue_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13032,7 +13132,7 @@ func (x *TaskStatusCountsRequest) String() string {
 func (*TaskStatusCountsRequest) ProtoMessage() {}
 
 func (x *TaskStatusCountsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[165]
+	mi := &file_taskqueue_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13045,7 +13145,7 @@ func (x *TaskStatusCountsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskStatusCountsRequest.ProtoReflect.Descriptor instead.
 func (*TaskStatusCountsRequest) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{165}
+	return file_taskqueue_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *TaskStatusCountsRequest) GetShowHidden() bool {
@@ -13066,7 +13166,7 @@ type StatusCountEntry struct {
 
 func (x *StatusCountEntry) Reset() {
 	*x = StatusCountEntry{}
-	mi := &file_taskqueue_proto_msgTypes[166]
+	mi := &file_taskqueue_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13078,7 +13178,7 @@ func (x *StatusCountEntry) String() string {
 func (*StatusCountEntry) ProtoMessage() {}
 
 func (x *StatusCountEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[166]
+	mi := &file_taskqueue_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13091,7 +13191,7 @@ func (x *StatusCountEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusCountEntry.ProtoReflect.Descriptor instead.
 func (*StatusCountEntry) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{166}
+	return file_taskqueue_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *StatusCountEntry) GetStatus() string {
@@ -13126,7 +13226,7 @@ type TaskStatusCountsResponse struct {
 
 func (x *TaskStatusCountsResponse) Reset() {
 	*x = TaskStatusCountsResponse{}
-	mi := &file_taskqueue_proto_msgTypes[167]
+	mi := &file_taskqueue_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13138,7 +13238,7 @@ func (x *TaskStatusCountsResponse) String() string {
 func (*TaskStatusCountsResponse) ProtoMessage() {}
 
 func (x *TaskStatusCountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_taskqueue_proto_msgTypes[167]
+	mi := &file_taskqueue_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13151,7 +13251,7 @@ func (x *TaskStatusCountsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskStatusCountsResponse.ProtoReflect.Descriptor instead.
 func (*TaskStatusCountsResponse) Descriptor() ([]byte, []int) {
-	return file_taskqueue_proto_rawDescGZIP(), []int{167}
+	return file_taskqueue_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *TaskStatusCountsResponse) GetGlobalCounts() []*StatusCountEntry {
@@ -14374,7 +14474,13 @@ const file_taskqueue_proto_rawDesc = "" +
 	"\x10FetchListRequest\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\")\n" +
 	"\x11FetchListResponse\x12\x14\n" +
-	"\x05files\x18\x01 \x03(\tR\x05files\"\xa7\x01\n" +
+	"\x05files\x18\x01 \x03(\tR\x05files\"S\n" +
+	"\x14PublishSuffixRequest\x12\x1f\n" +
+	"\vworkflow_id\x18\x01 \x01(\x05R\n" +
+	"workflowId\x12\x1a\n" +
+	"\bprefixes\x18\x02 \x03(\tR\bprefixes\"/\n" +
+	"\x15PublishSuffixResponse\x12\x16\n" +
+	"\x06suffix\x18\x01 \x01(\tR\x06suffix\"\xa7\x01\n" +
 	"\x11FetchInfoResponse\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\x12\x1a\n" +
 	"\bfilename\x18\x02 \x01(\tR\bfilename\x12 \n" +
@@ -14768,7 +14874,7 @@ const file_taskqueue_proto_rawDesc = "" +
 	"\rglobal_counts\x18\x01 \x03(\v2\x1b.taskqueue.StatusCountEntryR\fglobalCounts\x12G\n" +
 	"\x11per_worker_counts\x18\x02 \x03(\v2\x1b.taskqueue.StatusCountEntryR\x0fperWorkerCounts\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x05R\n" +
-	"totalCount2\xef9\n" +
+	"totalCount2\xca:\n" +
 	"\tTaskQueue\x12=\n" +
 	"\n" +
 	"SubmitTask\x12\x16.taskqueue.TaskRequest\x1a\x17.taskqueue.TaskResponse\x12<\n" +
@@ -14852,7 +14958,8 @@ const file_taskqueue_proto_rawDesc = "" +
 	"\x16ListWorkerStatsHistory\x12#.taskqueue.WorkerStatsHistoryFilter\x1a!.taskqueue.WorkerStatsHistoryList\x12[\n" +
 	"\x15GetWorkerStatsSummary\x12#.taskqueue.WorkerStatsHistoryFilter\x1a\x1d.taskqueue.WorkerStatsSummary\x12F\n" +
 	"\tFetchList\x12\x1b.taskqueue.FetchListRequest\x1a\x1c.taskqueue.FetchListResponse\x12F\n" +
-	"\tFetchInfo\x12\x1b.taskqueue.FetchListRequest\x1a\x1c.taskqueue.FetchInfoResponse\x12U\n" +
+	"\tFetchInfo\x12\x1b.taskqueue.FetchListRequest\x1a\x1c.taskqueue.FetchInfoResponse\x12Y\n" +
+	"\x14ReservePublishSuffix\x12\x1f.taskqueue.PublishSuffixRequest\x1a .taskqueue.PublishSuffixResponse\x12U\n" +
 	"\x0eUploadTemplate\x12 .taskqueue.UploadTemplateRequest\x1a!.taskqueue.UploadTemplateResponse\x12N\n" +
 	"\x10DownloadTemplate\x12\".taskqueue.DownloadTemplateRequest\x1a\x16.taskqueue.FileContent\x12D\n" +
 	"\vRunTemplate\x12\x1d.taskqueue.RunTemplateRequest\x1a\x16.taskqueue.TemplateRun\x12C\n" +
@@ -14899,7 +15006,7 @@ func file_taskqueue_proto_rawDescGZIP() []byte {
 	return file_taskqueue_proto_rawDescData
 }
 
-var file_taskqueue_proto_msgTypes = make([]protoimpl.MessageInfo, 172)
+var file_taskqueue_proto_msgTypes = make([]protoimpl.MessageInfo, 174)
 var file_taskqueue_proto_goTypes = []any{
 	(*TaskResponse)(nil),                  // 0: taskqueue.TaskResponse
 	(*WorkerInfo)(nil),                    // 1: taskqueue.WorkerInfo
@@ -15016,64 +15123,66 @@ var file_taskqueue_proto_goTypes = []any{
 	(*WorkerStatsSummary)(nil),            // 112: taskqueue.WorkerStatsSummary
 	(*FetchListRequest)(nil),              // 113: taskqueue.FetchListRequest
 	(*FetchListResponse)(nil),             // 114: taskqueue.FetchListResponse
-	(*FetchInfoResponse)(nil),             // 115: taskqueue.FetchInfoResponse
-	(*UploadTemplateRequest)(nil),         // 116: taskqueue.UploadTemplateRequest
-	(*UploadTemplateResponse)(nil),        // 117: taskqueue.UploadTemplateResponse
-	(*RunTemplateRequest)(nil),            // 118: taskqueue.RunTemplateRequest
-	(*TemplateFilter)(nil),                // 119: taskqueue.TemplateFilter
-	(*Template)(nil),                      // 120: taskqueue.Template
-	(*UpdateTemplateRequest)(nil),         // 121: taskqueue.UpdateTemplateRequest
-	(*TemplateList)(nil),                  // 122: taskqueue.TemplateList
-	(*TemplateRun)(nil),                   // 123: taskqueue.TemplateRun
-	(*TemplateRunList)(nil),               // 124: taskqueue.TemplateRunList
-	(*TemplateRunFilter)(nil),             // 125: taskqueue.TemplateRunFilter
-	(*UpdateTemplateRunRequest)(nil),      // 126: taskqueue.UpdateTemplateRunRequest
-	(*WorkspaceRootRequest)(nil),          // 127: taskqueue.WorkspaceRootRequest
-	(*WorkspaceRootResponse)(nil),         // 128: taskqueue.WorkspaceRootResponse
-	(*DeleteTemplateRunRequest)(nil),      // 129: taskqueue.DeleteTemplateRunRequest
-	(*RegisterAdhocRunRequest)(nil),       // 130: taskqueue.RegisterAdhocRunRequest
-	(*DownloadTemplateRequest)(nil),       // 131: taskqueue.DownloadTemplateRequest
-	(*UploadModuleRequest)(nil),           // 132: taskqueue.UploadModuleRequest
-	(*ModuleList)(nil),                    // 133: taskqueue.ModuleList
-	(*ModuleEntry)(nil),                   // 134: taskqueue.ModuleEntry
-	(*ModuleListFilter)(nil),              // 135: taskqueue.ModuleListFilter
-	(*DownloadModuleRequest)(nil),         // 136: taskqueue.DownloadModuleRequest
-	(*DeleteModuleRequest)(nil),           // 137: taskqueue.DeleteModuleRequest
-	(*UpgradeBundledModulesRequest)(nil),  // 138: taskqueue.UpgradeBundledModulesRequest
-	(*UpgradeBundledModulesResponse)(nil), // 139: taskqueue.UpgradeBundledModulesResponse
-	(*ModuleOriginRequest)(nil),           // 140: taskqueue.ModuleOriginRequest
-	(*ModuleOriginResponse)(nil),          // 141: taskqueue.ModuleOriginResponse
-	(*ForkModuleRequest)(nil),             // 142: taskqueue.ForkModuleRequest
-	(*FileContent)(nil),                   // 143: taskqueue.FileContent
-	(*ResourceSpec)(nil),                  // 144: taskqueue.ResourceSpec
-	(*WorkerEvent)(nil),                   // 145: taskqueue.WorkerEvent
-	(*WorkerEventFilter)(nil),             // 146: taskqueue.WorkerEventFilter
-	(*WorkerEventRecord)(nil),             // 147: taskqueue.WorkerEventRecord
-	(*WorkerEventList)(nil),               // 148: taskqueue.WorkerEventList
-	(*WorkerEventId)(nil),                 // 149: taskqueue.WorkerEventId
-	(*AuditFilter)(nil),                   // 150: taskqueue.AuditFilter
-	(*AuditEvent)(nil),                    // 151: taskqueue.AuditEvent
-	(*AuditEventList)(nil),                // 152: taskqueue.AuditEventList
-	(*AuditPruneRequest)(nil),             // 153: taskqueue.AuditPruneRequest
-	(*AuditPruneResult)(nil),              // 154: taskqueue.AuditPruneResult
-	(*WorkerEventPruneFilter)(nil),        // 155: taskqueue.WorkerEventPruneFilter
-	(*WorkerEventPruneResult)(nil),        // 156: taskqueue.WorkerEventPruneResult
-	(*Provider)(nil),                      // 157: taskqueue.Provider
-	(*ProviderList)(nil),                  // 158: taskqueue.ProviderList
-	(*Region)(nil),                        // 159: taskqueue.Region
-	(*RegionList)(nil),                    // 160: taskqueue.RegionList
-	(*RegionQuota)(nil),                   // 161: taskqueue.RegionQuota
-	(*QuotaList)(nil),                     // 162: taskqueue.QuotaList
-	(*FlavorCreateRequest)(nil),           // 163: taskqueue.FlavorCreateRequest
-	(*FlavorId)(nil),                      // 164: taskqueue.FlavorId
-	(*TaskStatusCountsRequest)(nil),       // 165: taskqueue.TaskStatusCountsRequest
-	(*StatusCountEntry)(nil),              // 166: taskqueue.StatusCountEntry
-	(*TaskStatusCountsResponse)(nil),      // 167: taskqueue.TaskStatusCountsResponse
-	nil,                                   // 168: taskqueue.TaskUpdateList.UpdatesEntry
-	nil,                                   // 169: taskqueue.RcloneRemotes.RemotesEntry
-	nil,                                   // 170: taskqueue.RcloneRemote.OptionsEntry
-	nil,                                   // 171: taskqueue.GetWorkerStatsResponse.WorkerStatsEntry
-	(*emptypb.Empty)(nil),                 // 172: google.protobuf.Empty
+	(*PublishSuffixRequest)(nil),          // 115: taskqueue.PublishSuffixRequest
+	(*PublishSuffixResponse)(nil),         // 116: taskqueue.PublishSuffixResponse
+	(*FetchInfoResponse)(nil),             // 117: taskqueue.FetchInfoResponse
+	(*UploadTemplateRequest)(nil),         // 118: taskqueue.UploadTemplateRequest
+	(*UploadTemplateResponse)(nil),        // 119: taskqueue.UploadTemplateResponse
+	(*RunTemplateRequest)(nil),            // 120: taskqueue.RunTemplateRequest
+	(*TemplateFilter)(nil),                // 121: taskqueue.TemplateFilter
+	(*Template)(nil),                      // 122: taskqueue.Template
+	(*UpdateTemplateRequest)(nil),         // 123: taskqueue.UpdateTemplateRequest
+	(*TemplateList)(nil),                  // 124: taskqueue.TemplateList
+	(*TemplateRun)(nil),                   // 125: taskqueue.TemplateRun
+	(*TemplateRunList)(nil),               // 126: taskqueue.TemplateRunList
+	(*TemplateRunFilter)(nil),             // 127: taskqueue.TemplateRunFilter
+	(*UpdateTemplateRunRequest)(nil),      // 128: taskqueue.UpdateTemplateRunRequest
+	(*WorkspaceRootRequest)(nil),          // 129: taskqueue.WorkspaceRootRequest
+	(*WorkspaceRootResponse)(nil),         // 130: taskqueue.WorkspaceRootResponse
+	(*DeleteTemplateRunRequest)(nil),      // 131: taskqueue.DeleteTemplateRunRequest
+	(*RegisterAdhocRunRequest)(nil),       // 132: taskqueue.RegisterAdhocRunRequest
+	(*DownloadTemplateRequest)(nil),       // 133: taskqueue.DownloadTemplateRequest
+	(*UploadModuleRequest)(nil),           // 134: taskqueue.UploadModuleRequest
+	(*ModuleList)(nil),                    // 135: taskqueue.ModuleList
+	(*ModuleEntry)(nil),                   // 136: taskqueue.ModuleEntry
+	(*ModuleListFilter)(nil),              // 137: taskqueue.ModuleListFilter
+	(*DownloadModuleRequest)(nil),         // 138: taskqueue.DownloadModuleRequest
+	(*DeleteModuleRequest)(nil),           // 139: taskqueue.DeleteModuleRequest
+	(*UpgradeBundledModulesRequest)(nil),  // 140: taskqueue.UpgradeBundledModulesRequest
+	(*UpgradeBundledModulesResponse)(nil), // 141: taskqueue.UpgradeBundledModulesResponse
+	(*ModuleOriginRequest)(nil),           // 142: taskqueue.ModuleOriginRequest
+	(*ModuleOriginResponse)(nil),          // 143: taskqueue.ModuleOriginResponse
+	(*ForkModuleRequest)(nil),             // 144: taskqueue.ForkModuleRequest
+	(*FileContent)(nil),                   // 145: taskqueue.FileContent
+	(*ResourceSpec)(nil),                  // 146: taskqueue.ResourceSpec
+	(*WorkerEvent)(nil),                   // 147: taskqueue.WorkerEvent
+	(*WorkerEventFilter)(nil),             // 148: taskqueue.WorkerEventFilter
+	(*WorkerEventRecord)(nil),             // 149: taskqueue.WorkerEventRecord
+	(*WorkerEventList)(nil),               // 150: taskqueue.WorkerEventList
+	(*WorkerEventId)(nil),                 // 151: taskqueue.WorkerEventId
+	(*AuditFilter)(nil),                   // 152: taskqueue.AuditFilter
+	(*AuditEvent)(nil),                    // 153: taskqueue.AuditEvent
+	(*AuditEventList)(nil),                // 154: taskqueue.AuditEventList
+	(*AuditPruneRequest)(nil),             // 155: taskqueue.AuditPruneRequest
+	(*AuditPruneResult)(nil),              // 156: taskqueue.AuditPruneResult
+	(*WorkerEventPruneFilter)(nil),        // 157: taskqueue.WorkerEventPruneFilter
+	(*WorkerEventPruneResult)(nil),        // 158: taskqueue.WorkerEventPruneResult
+	(*Provider)(nil),                      // 159: taskqueue.Provider
+	(*ProviderList)(nil),                  // 160: taskqueue.ProviderList
+	(*Region)(nil),                        // 161: taskqueue.Region
+	(*RegionList)(nil),                    // 162: taskqueue.RegionList
+	(*RegionQuota)(nil),                   // 163: taskqueue.RegionQuota
+	(*QuotaList)(nil),                     // 164: taskqueue.QuotaList
+	(*FlavorCreateRequest)(nil),           // 165: taskqueue.FlavorCreateRequest
+	(*FlavorId)(nil),                      // 166: taskqueue.FlavorId
+	(*TaskStatusCountsRequest)(nil),       // 167: taskqueue.TaskStatusCountsRequest
+	(*StatusCountEntry)(nil),              // 168: taskqueue.StatusCountEntry
+	(*TaskStatusCountsResponse)(nil),      // 169: taskqueue.TaskStatusCountsResponse
+	nil,                                   // 170: taskqueue.TaskUpdateList.UpdatesEntry
+	nil,                                   // 171: taskqueue.RcloneRemotes.RemotesEntry
+	nil,                                   // 172: taskqueue.RcloneRemote.OptionsEntry
+	nil,                                   // 173: taskqueue.GetWorkerStatsResponse.WorkerStatsEntry
+	(*emptypb.Empty)(nil),                 // 174: google.protobuf.Empty
 }
 var file_taskqueue_proto_depIdxs = []int32{
 	4,   // 0: taskqueue.TaskList.tasks:type_name -> taskqueue.Task
@@ -15085,7 +15194,7 @@ var file_taskqueue_proto_depIdxs = []int32{
 	9,   // 6: taskqueue.EditStepCommandRequest.resources:type_name -> taskqueue.StringList
 	9,   // 7: taskqueue.EditStepCommandRequest.inputs:type_name -> taskqueue.StringList
 	14,  // 8: taskqueue.WorkersList.workers:type_name -> taskqueue.Worker
-	168, // 9: taskqueue.TaskUpdateList.updates:type_name -> taskqueue.TaskUpdateList.UpdatesEntry
+	170, // 9: taskqueue.TaskUpdateList.updates:type_name -> taskqueue.TaskUpdateList.UpdatesEntry
 	4,   // 10: taskqueue.TaskListAndOther.tasks:type_name -> taskqueue.Task
 	21,  // 11: taskqueue.TaskListAndOther.updates:type_name -> taskqueue.TaskUpdateList
 	22,  // 12: taskqueue.TaskListAndOther.signals:type_name -> taskqueue.TaskSignal
@@ -15096,8 +15205,8 @@ var file_taskqueue_proto_depIdxs = []int32{
 	47,  // 17: taskqueue.FlavorsList.flavors:type_name -> taskqueue.Flavor
 	52,  // 18: taskqueue.JobsList.jobs:type_name -> taskqueue.Job
 	56,  // 19: taskqueue.JobStatusResponse.statuses:type_name -> taskqueue.JobStatus
-	169, // 20: taskqueue.RcloneRemotes.remotes:type_name -> taskqueue.RcloneRemotes.RemotesEntry
-	170, // 21: taskqueue.RcloneRemote.options:type_name -> taskqueue.RcloneRemote.OptionsEntry
+	171, // 20: taskqueue.RcloneRemotes.remotes:type_name -> taskqueue.RcloneRemotes.RemotesEntry
+	172, // 21: taskqueue.RcloneRemote.options:type_name -> taskqueue.RcloneRemote.OptionsEntry
 	61,  // 22: taskqueue.DockerCredentials.credentials:type_name -> taskqueue.DockerCredential
 	69,  // 23: taskqueue.UsersList.users:type_name -> taskqueue.User
 	75,  // 24: taskqueue.RecruiterList.recruiters:type_name -> taskqueue.Recruiter
@@ -15114,19 +15223,19 @@ var file_taskqueue_proto_depIdxs = []int32{
 	103, // 35: taskqueue.WorkerStats.disks:type_name -> taskqueue.DiskUsage
 	104, // 36: taskqueue.WorkerStats.disk_io:type_name -> taskqueue.DiskIOStats
 	105, // 37: taskqueue.WorkerStats.net_io:type_name -> taskqueue.NetIOStats
-	171, // 38: taskqueue.GetWorkerStatsResponse.worker_stats:type_name -> taskqueue.GetWorkerStatsResponse.WorkerStatsEntry
+	173, // 38: taskqueue.GetWorkerStatsResponse.worker_stats:type_name -> taskqueue.GetWorkerStatsResponse.WorkerStatsEntry
 	109, // 39: taskqueue.WorkerStatsHistoryList.samples:type_name -> taskqueue.WorkerStatsHistorySample
 	111, // 40: taskqueue.WorkerStatsSummary.entries:type_name -> taskqueue.WorkerStatsSummaryEntry
-	120, // 41: taskqueue.TemplateList.templates:type_name -> taskqueue.Template
-	123, // 42: taskqueue.TemplateRunList.runs:type_name -> taskqueue.TemplateRun
-	134, // 43: taskqueue.ModuleList.entries:type_name -> taskqueue.ModuleEntry
-	147, // 44: taskqueue.WorkerEventList.events:type_name -> taskqueue.WorkerEventRecord
-	151, // 45: taskqueue.AuditEventList.events:type_name -> taskqueue.AuditEvent
-	157, // 46: taskqueue.ProviderList.providers:type_name -> taskqueue.Provider
-	159, // 47: taskqueue.RegionList.regions:type_name -> taskqueue.Region
-	161, // 48: taskqueue.QuotaList.quotas:type_name -> taskqueue.RegionQuota
-	166, // 49: taskqueue.TaskStatusCountsResponse.global_counts:type_name -> taskqueue.StatusCountEntry
-	166, // 50: taskqueue.TaskStatusCountsResponse.per_worker_counts:type_name -> taskqueue.StatusCountEntry
+	122, // 41: taskqueue.TemplateList.templates:type_name -> taskqueue.Template
+	125, // 42: taskqueue.TemplateRunList.runs:type_name -> taskqueue.TemplateRun
+	136, // 43: taskqueue.ModuleList.entries:type_name -> taskqueue.ModuleEntry
+	149, // 44: taskqueue.WorkerEventList.events:type_name -> taskqueue.WorkerEventRecord
+	153, // 45: taskqueue.AuditEventList.events:type_name -> taskqueue.AuditEvent
+	159, // 46: taskqueue.ProviderList.providers:type_name -> taskqueue.Provider
+	161, // 47: taskqueue.RegionList.regions:type_name -> taskqueue.Region
+	163, // 48: taskqueue.QuotaList.quotas:type_name -> taskqueue.RegionQuota
+	168, // 49: taskqueue.TaskStatusCountsResponse.global_counts:type_name -> taskqueue.StatusCountEntry
+	168, // 50: taskqueue.TaskStatusCountsResponse.per_worker_counts:type_name -> taskqueue.StatusCountEntry
 	20,  // 51: taskqueue.TaskUpdateList.UpdatesEntry.value:type_name -> taskqueue.TaskUpdate
 	60,  // 52: taskqueue.RcloneRemotes.RemotesEntry.value:type_name -> taskqueue.RcloneRemote
 	102, // 53: taskqueue.GetWorkerStatsResponse.WorkerStatsEntry.value:type_name -> taskqueue.WorkerStats
@@ -15161,18 +15270,18 @@ var file_taskqueue_proto_depIdxs = []int32{
 	58,  // 82: taskqueue.TaskQueue.UpdateJob:input_type -> taskqueue.JobUpdate
 	53,  // 83: taskqueue.TaskQueue.RetryJob:input_type -> taskqueue.JobId
 	46,  // 84: taskqueue.TaskQueue.ListFlavors:input_type -> taskqueue.ListFlavorsRequest
-	172, // 85: taskqueue.TaskQueue.ListProviders:input_type -> google.protobuf.Empty
-	172, // 86: taskqueue.TaskQueue.ListRegions:input_type -> google.protobuf.Empty
-	172, // 87: taskqueue.TaskQueue.ListQuotas:input_type -> google.protobuf.Empty
-	163, // 88: taskqueue.TaskQueue.CreateFlavor:input_type -> taskqueue.FlavorCreateRequest
+	174, // 85: taskqueue.TaskQueue.ListProviders:input_type -> google.protobuf.Empty
+	174, // 86: taskqueue.TaskQueue.ListRegions:input_type -> google.protobuf.Empty
+	174, // 87: taskqueue.TaskQueue.ListQuotas:input_type -> google.protobuf.Empty
+	165, // 88: taskqueue.TaskQueue.CreateFlavor:input_type -> taskqueue.FlavorCreateRequest
 	49,  // 89: taskqueue.TaskQueue.SetFlavorAvailability:input_type -> taskqueue.FlavorAvailability
-	172, // 90: taskqueue.TaskQueue.GetRcloneConfig:input_type -> google.protobuf.Empty
-	172, // 91: taskqueue.TaskQueue.GetDockerCredentials:input_type -> google.protobuf.Empty
+	174, // 90: taskqueue.TaskQueue.GetRcloneConfig:input_type -> google.protobuf.Empty
+	174, // 91: taskqueue.TaskQueue.GetDockerCredentials:input_type -> google.protobuf.Empty
 	63,  // 92: taskqueue.TaskQueue.Login:input_type -> taskqueue.LoginRequest
-	172, // 93: taskqueue.TaskQueue.GetCertificate:input_type -> google.protobuf.Empty
+	174, // 93: taskqueue.TaskQueue.GetCertificate:input_type -> google.protobuf.Empty
 	66,  // 94: taskqueue.TaskQueue.Logout:input_type -> taskqueue.Token
 	67,  // 95: taskqueue.TaskQueue.CreateUser:input_type -> taskqueue.CreateUserRequest
-	172, // 96: taskqueue.TaskQueue.ListUsers:input_type -> google.protobuf.Empty
+	174, // 96: taskqueue.TaskQueue.ListUsers:input_type -> google.protobuf.Empty
 	68,  // 97: taskqueue.TaskQueue.DeleteUser:input_type -> taskqueue.UserId
 	69,  // 98: taskqueue.TaskQueue.UpdateUser:input_type -> taskqueue.User
 	72,  // 99: taskqueue.TaskQueue.ChangePassword:input_type -> taskqueue.ChangePasswordRequest
@@ -15205,145 +15314,147 @@ var file_taskqueue_proto_depIdxs = []int32{
 	108, // 126: taskqueue.TaskQueue.GetWorkerStatsSummary:input_type -> taskqueue.WorkerStatsHistoryFilter
 	113, // 127: taskqueue.TaskQueue.FetchList:input_type -> taskqueue.FetchListRequest
 	113, // 128: taskqueue.TaskQueue.FetchInfo:input_type -> taskqueue.FetchListRequest
-	116, // 129: taskqueue.TaskQueue.UploadTemplate:input_type -> taskqueue.UploadTemplateRequest
-	131, // 130: taskqueue.TaskQueue.DownloadTemplate:input_type -> taskqueue.DownloadTemplateRequest
-	118, // 131: taskqueue.TaskQueue.RunTemplate:input_type -> taskqueue.RunTemplateRequest
-	119, // 132: taskqueue.TaskQueue.ListTemplates:input_type -> taskqueue.TemplateFilter
-	121, // 133: taskqueue.TaskQueue.UpdateTemplate:input_type -> taskqueue.UpdateTemplateRequest
-	125, // 134: taskqueue.TaskQueue.ListTemplateRuns:input_type -> taskqueue.TemplateRunFilter
-	126, // 135: taskqueue.TaskQueue.UpdateTemplateRun:input_type -> taskqueue.UpdateTemplateRunRequest
-	129, // 136: taskqueue.TaskQueue.DeleteTemplateRun:input_type -> taskqueue.DeleteTemplateRunRequest
-	130, // 137: taskqueue.TaskQueue.RegisterAdhocRun:input_type -> taskqueue.RegisterAdhocRunRequest
-	132, // 138: taskqueue.TaskQueue.UploadModule:input_type -> taskqueue.UploadModuleRequest
-	172, // 139: taskqueue.TaskQueue.ListModules:input_type -> google.protobuf.Empty
-	135, // 140: taskqueue.TaskQueue.ListModulesFiltered:input_type -> taskqueue.ModuleListFilter
-	136, // 141: taskqueue.TaskQueue.DownloadModule:input_type -> taskqueue.DownloadModuleRequest
-	137, // 142: taskqueue.TaskQueue.DeleteModule:input_type -> taskqueue.DeleteModuleRequest
-	138, // 143: taskqueue.TaskQueue.UpgradeBundledModules:input_type -> taskqueue.UpgradeBundledModulesRequest
-	140, // 144: taskqueue.TaskQueue.GetModuleOrigin:input_type -> taskqueue.ModuleOriginRequest
-	142, // 145: taskqueue.TaskQueue.ForkModule:input_type -> taskqueue.ForkModuleRequest
-	127, // 146: taskqueue.TaskQueue.GetWorkspaceRoot:input_type -> taskqueue.WorkspaceRootRequest
-	127, // 147: taskqueue.TaskQueue.GetResourceRoot:input_type -> taskqueue.WorkspaceRootRequest
-	144, // 148: taskqueue.TaskQueue.RegisterSpecifications:input_type -> taskqueue.ResourceSpec
-	145, // 149: taskqueue.TaskQueue.ReportWorkerEvent:input_type -> taskqueue.WorkerEvent
-	146, // 150: taskqueue.TaskQueue.ListWorkerEvents:input_type -> taskqueue.WorkerEventFilter
-	149, // 151: taskqueue.TaskQueue.DeleteWorkerEvent:input_type -> taskqueue.WorkerEventId
-	155, // 152: taskqueue.TaskQueue.PruneWorkerEvents:input_type -> taskqueue.WorkerEventPruneFilter
-	150, // 153: taskqueue.TaskQueue.ListAuditEvents:input_type -> taskqueue.AuditFilter
-	153, // 154: taskqueue.TaskQueue.PruneAuditEvents:input_type -> taskqueue.AuditPruneRequest
-	165, // 155: taskqueue.TaskQueue.GetTaskStatusCounts:input_type -> taskqueue.TaskStatusCountsRequest
-	24,  // 156: taskqueue.TaskQueue.SignalTask:input_type -> taskqueue.TaskSignalRequest
-	172, // 157: taskqueue.TaskQueue.ServerVersion:input_type -> google.protobuf.Empty
-	17,  // 158: taskqueue.TaskQueue.RequestWorkerUpgrade:input_type -> taskqueue.WorkerUpgradeRequest
-	172, // 159: taskqueue.TaskQueue.GetClientUpgradeInfo:input_type -> google.protobuf.Empty
-	0,   // 160: taskqueue.TaskQueue.SubmitTask:output_type -> taskqueue.TaskResponse
-	32,  // 161: taskqueue.TaskQueue.RegisterWorker:output_type -> taskqueue.WorkerId
-	23,  // 162: taskqueue.TaskQueue.PingAndTakeNewTasks:output_type -> taskqueue.TaskListAndOther
-	40,  // 163: taskqueue.TaskQueue.UpdateTaskStatus:output_type -> taskqueue.Ack
-	40,  // 164: taskqueue.TaskQueue.SendTaskLogs:output_type -> taskqueue.Ack
-	26,  // 165: taskqueue.TaskQueue.StreamTaskLogsOutput:output_type -> taskqueue.TaskLog
-	26,  // 166: taskqueue.TaskQueue.StreamTaskLogsErr:output_type -> taskqueue.TaskLog
-	29,  // 167: taskqueue.TaskQueue.GetLogsChunk:output_type -> taskqueue.LogChunkList
-	5,   // 168: taskqueue.TaskQueue.ListTasks:output_type -> taskqueue.TaskList
-	0,   // 169: taskqueue.TaskQueue.RetryTask:output_type -> taskqueue.TaskResponse
-	40,  // 170: taskqueue.TaskQueue.ForceRunTask:output_type -> taskqueue.Ack
-	0,   // 171: taskqueue.TaskQueue.EditAndRetryTask:output_type -> taskqueue.TaskResponse
-	0,   // 172: taskqueue.TaskQueue.EditTask:output_type -> taskqueue.TaskResponse
-	40,  // 173: taskqueue.TaskQueue.DeleteTask:output_type -> taskqueue.Ack
-	4,   // 174: taskqueue.TaskQueue.GetTask:output_type -> taskqueue.Task
-	13,  // 175: taskqueue.TaskQueue.EditStepCommand:output_type -> taskqueue.EditStepCommandResponse
-	15,  // 176: taskqueue.TaskQueue.ListWorkers:output_type -> taskqueue.WorkersList
-	38,  // 177: taskqueue.TaskQueue.CreateWorker:output_type -> taskqueue.WorkerIds
-	38,  // 178: taskqueue.TaskQueue.CreateWorkerByName:output_type -> taskqueue.WorkerIds
-	40,  // 179: taskqueue.TaskQueue.UpdateWorkerStatus:output_type -> taskqueue.Ack
-	53,  // 180: taskqueue.TaskQueue.DeleteWorker:output_type -> taskqueue.JobId
-	40,  // 181: taskqueue.TaskQueue.UpdateWorker:output_type -> taskqueue.Ack
-	40,  // 182: taskqueue.TaskQueue.UserUpdateWorker:output_type -> taskqueue.Ack
-	40,  // 183: taskqueue.TaskQueue.ResetWorkerCounters:output_type -> taskqueue.Ack
-	36,  // 184: taskqueue.TaskQueue.GetWorkerStatuses:output_type -> taskqueue.WorkerStatusResponse
-	54,  // 185: taskqueue.TaskQueue.ListJobs:output_type -> taskqueue.JobsList
-	57,  // 186: taskqueue.TaskQueue.GetJobStatuses:output_type -> taskqueue.JobStatusResponse
-	40,  // 187: taskqueue.TaskQueue.DeleteJob:output_type -> taskqueue.Ack
-	40,  // 188: taskqueue.TaskQueue.UpdateJob:output_type -> taskqueue.Ack
-	40,  // 189: taskqueue.TaskQueue.RetryJob:output_type -> taskqueue.Ack
-	48,  // 190: taskqueue.TaskQueue.ListFlavors:output_type -> taskqueue.FlavorsList
-	158, // 191: taskqueue.TaskQueue.ListProviders:output_type -> taskqueue.ProviderList
-	160, // 192: taskqueue.TaskQueue.ListRegions:output_type -> taskqueue.RegionList
-	162, // 193: taskqueue.TaskQueue.ListQuotas:output_type -> taskqueue.QuotaList
-	164, // 194: taskqueue.TaskQueue.CreateFlavor:output_type -> taskqueue.FlavorId
-	50,  // 195: taskqueue.TaskQueue.SetFlavorAvailability:output_type -> taskqueue.FlavorAvailabilityReply
-	59,  // 196: taskqueue.TaskQueue.GetRcloneConfig:output_type -> taskqueue.RcloneRemotes
-	62,  // 197: taskqueue.TaskQueue.GetDockerCredentials:output_type -> taskqueue.DockerCredentials
-	64,  // 198: taskqueue.TaskQueue.Login:output_type -> taskqueue.LoginResponse
-	65,  // 199: taskqueue.TaskQueue.GetCertificate:output_type -> taskqueue.Certificate
-	40,  // 200: taskqueue.TaskQueue.Logout:output_type -> taskqueue.Ack
-	68,  // 201: taskqueue.TaskQueue.CreateUser:output_type -> taskqueue.UserId
-	71,  // 202: taskqueue.TaskQueue.ListUsers:output_type -> taskqueue.UsersList
-	40,  // 203: taskqueue.TaskQueue.DeleteUser:output_type -> taskqueue.Ack
-	40,  // 204: taskqueue.TaskQueue.UpdateUser:output_type -> taskqueue.Ack
-	40,  // 205: taskqueue.TaskQueue.ChangePassword:output_type -> taskqueue.Ack
-	40,  // 206: taskqueue.TaskQueue.AdminResetPassword:output_type -> taskqueue.Ack
-	77,  // 207: taskqueue.TaskQueue.ListRecruiters:output_type -> taskqueue.RecruiterList
-	40,  // 208: taskqueue.TaskQueue.CreateRecruiter:output_type -> taskqueue.Ack
-	40,  // 209: taskqueue.TaskQueue.UpdateRecruiter:output_type -> taskqueue.Ack
-	40,  // 210: taskqueue.TaskQueue.DeleteRecruiter:output_type -> taskqueue.Ack
-	82,  // 211: taskqueue.TaskQueue.ListWorkflows:output_type -> taskqueue.WorkflowList
-	79,  // 212: taskqueue.TaskQueue.CreateWorkflow:output_type -> taskqueue.WorkflowId
-	40,  // 213: taskqueue.TaskQueue.UpdateWorkflowStatus:output_type -> taskqueue.Ack
-	40,  // 214: taskqueue.TaskQueue.DeleteWorkflow:output_type -> taskqueue.Ack
-	85,  // 215: taskqueue.TaskQueue.CreateChainEntries:output_type -> taskqueue.ChainEntryList
-	85,  // 216: taskqueue.TaskQueue.ListChainEntries:output_type -> taskqueue.ChainEntryList
-	84,  // 217: taskqueue.TaskQueue.GetChainEntry:output_type -> taskqueue.ChainEntry
-	84,  // 218: taskqueue.TaskQueue.SuspendChainEntry:output_type -> taskqueue.ChainEntry
-	84,  // 219: taskqueue.TaskQueue.ResumeChainEntry:output_type -> taskqueue.ChainEntry
-	84,  // 220: taskqueue.TaskQueue.CancelChainEntry:output_type -> taskqueue.ChainEntry
-	84,  // 221: taskqueue.TaskQueue.EditChainEntry:output_type -> taskqueue.ChainEntry
-	40,  // 222: taskqueue.TaskQueue.DebugAssignTask:output_type -> taskqueue.Ack
-	40,  // 223: taskqueue.TaskQueue.DebugRecruitStep:output_type -> taskqueue.Ack
-	0,   // 224: taskqueue.TaskQueue.DebugRetryTask:output_type -> taskqueue.TaskResponse
-	30,  // 225: taskqueue.TaskQueue.ListDependentPendingTasks:output_type -> taskqueue.TaskIds
-	97,  // 226: taskqueue.TaskQueue.ListSteps:output_type -> taskqueue.StepList
-	94,  // 227: taskqueue.TaskQueue.CreateStep:output_type -> taskqueue.StepId
-	40,  // 228: taskqueue.TaskQueue.DeleteStep:output_type -> taskqueue.Ack
-	101, // 229: taskqueue.TaskQueue.GetStepStats:output_type -> taskqueue.StepStatsResponse
-	107, // 230: taskqueue.TaskQueue.GetWorkerStats:output_type -> taskqueue.GetWorkerStatsResponse
-	110, // 231: taskqueue.TaskQueue.ListWorkerStatsHistory:output_type -> taskqueue.WorkerStatsHistoryList
-	112, // 232: taskqueue.TaskQueue.GetWorkerStatsSummary:output_type -> taskqueue.WorkerStatsSummary
-	114, // 233: taskqueue.TaskQueue.FetchList:output_type -> taskqueue.FetchListResponse
-	115, // 234: taskqueue.TaskQueue.FetchInfo:output_type -> taskqueue.FetchInfoResponse
-	117, // 235: taskqueue.TaskQueue.UploadTemplate:output_type -> taskqueue.UploadTemplateResponse
-	143, // 236: taskqueue.TaskQueue.DownloadTemplate:output_type -> taskqueue.FileContent
-	123, // 237: taskqueue.TaskQueue.RunTemplate:output_type -> taskqueue.TemplateRun
-	122, // 238: taskqueue.TaskQueue.ListTemplates:output_type -> taskqueue.TemplateList
-	120, // 239: taskqueue.TaskQueue.UpdateTemplate:output_type -> taskqueue.Template
-	124, // 240: taskqueue.TaskQueue.ListTemplateRuns:output_type -> taskqueue.TemplateRunList
-	40,  // 241: taskqueue.TaskQueue.UpdateTemplateRun:output_type -> taskqueue.Ack
-	40,  // 242: taskqueue.TaskQueue.DeleteTemplateRun:output_type -> taskqueue.Ack
-	123, // 243: taskqueue.TaskQueue.RegisterAdhocRun:output_type -> taskqueue.TemplateRun
-	40,  // 244: taskqueue.TaskQueue.UploadModule:output_type -> taskqueue.Ack
-	133, // 245: taskqueue.TaskQueue.ListModules:output_type -> taskqueue.ModuleList
-	133, // 246: taskqueue.TaskQueue.ListModulesFiltered:output_type -> taskqueue.ModuleList
-	143, // 247: taskqueue.TaskQueue.DownloadModule:output_type -> taskqueue.FileContent
-	40,  // 248: taskqueue.TaskQueue.DeleteModule:output_type -> taskqueue.Ack
-	139, // 249: taskqueue.TaskQueue.UpgradeBundledModules:output_type -> taskqueue.UpgradeBundledModulesResponse
-	141, // 250: taskqueue.TaskQueue.GetModuleOrigin:output_type -> taskqueue.ModuleOriginResponse
-	40,  // 251: taskqueue.TaskQueue.ForkModule:output_type -> taskqueue.Ack
-	128, // 252: taskqueue.TaskQueue.GetWorkspaceRoot:output_type -> taskqueue.WorkspaceRootResponse
-	128, // 253: taskqueue.TaskQueue.GetResourceRoot:output_type -> taskqueue.WorkspaceRootResponse
-	40,  // 254: taskqueue.TaskQueue.RegisterSpecifications:output_type -> taskqueue.Ack
-	40,  // 255: taskqueue.TaskQueue.ReportWorkerEvent:output_type -> taskqueue.Ack
-	148, // 256: taskqueue.TaskQueue.ListWorkerEvents:output_type -> taskqueue.WorkerEventList
-	40,  // 257: taskqueue.TaskQueue.DeleteWorkerEvent:output_type -> taskqueue.Ack
-	156, // 258: taskqueue.TaskQueue.PruneWorkerEvents:output_type -> taskqueue.WorkerEventPruneResult
-	152, // 259: taskqueue.TaskQueue.ListAuditEvents:output_type -> taskqueue.AuditEventList
-	154, // 260: taskqueue.TaskQueue.PruneAuditEvents:output_type -> taskqueue.AuditPruneResult
-	167, // 261: taskqueue.TaskQueue.GetTaskStatusCounts:output_type -> taskqueue.TaskStatusCountsResponse
-	40,  // 262: taskqueue.TaskQueue.SignalTask:output_type -> taskqueue.Ack
-	2,   // 263: taskqueue.TaskQueue.ServerVersion:output_type -> taskqueue.ServerVersionResponse
-	18,  // 264: taskqueue.TaskQueue.RequestWorkerUpgrade:output_type -> taskqueue.WorkerUpgradeReply
-	19,  // 265: taskqueue.TaskQueue.GetClientUpgradeInfo:output_type -> taskqueue.ClientUpgradeInfo
-	160, // [160:266] is the sub-list for method output_type
-	54,  // [54:160] is the sub-list for method input_type
+	115, // 129: taskqueue.TaskQueue.ReservePublishSuffix:input_type -> taskqueue.PublishSuffixRequest
+	118, // 130: taskqueue.TaskQueue.UploadTemplate:input_type -> taskqueue.UploadTemplateRequest
+	133, // 131: taskqueue.TaskQueue.DownloadTemplate:input_type -> taskqueue.DownloadTemplateRequest
+	120, // 132: taskqueue.TaskQueue.RunTemplate:input_type -> taskqueue.RunTemplateRequest
+	121, // 133: taskqueue.TaskQueue.ListTemplates:input_type -> taskqueue.TemplateFilter
+	123, // 134: taskqueue.TaskQueue.UpdateTemplate:input_type -> taskqueue.UpdateTemplateRequest
+	127, // 135: taskqueue.TaskQueue.ListTemplateRuns:input_type -> taskqueue.TemplateRunFilter
+	128, // 136: taskqueue.TaskQueue.UpdateTemplateRun:input_type -> taskqueue.UpdateTemplateRunRequest
+	131, // 137: taskqueue.TaskQueue.DeleteTemplateRun:input_type -> taskqueue.DeleteTemplateRunRequest
+	132, // 138: taskqueue.TaskQueue.RegisterAdhocRun:input_type -> taskqueue.RegisterAdhocRunRequest
+	134, // 139: taskqueue.TaskQueue.UploadModule:input_type -> taskqueue.UploadModuleRequest
+	174, // 140: taskqueue.TaskQueue.ListModules:input_type -> google.protobuf.Empty
+	137, // 141: taskqueue.TaskQueue.ListModulesFiltered:input_type -> taskqueue.ModuleListFilter
+	138, // 142: taskqueue.TaskQueue.DownloadModule:input_type -> taskqueue.DownloadModuleRequest
+	139, // 143: taskqueue.TaskQueue.DeleteModule:input_type -> taskqueue.DeleteModuleRequest
+	140, // 144: taskqueue.TaskQueue.UpgradeBundledModules:input_type -> taskqueue.UpgradeBundledModulesRequest
+	142, // 145: taskqueue.TaskQueue.GetModuleOrigin:input_type -> taskqueue.ModuleOriginRequest
+	144, // 146: taskqueue.TaskQueue.ForkModule:input_type -> taskqueue.ForkModuleRequest
+	129, // 147: taskqueue.TaskQueue.GetWorkspaceRoot:input_type -> taskqueue.WorkspaceRootRequest
+	129, // 148: taskqueue.TaskQueue.GetResourceRoot:input_type -> taskqueue.WorkspaceRootRequest
+	146, // 149: taskqueue.TaskQueue.RegisterSpecifications:input_type -> taskqueue.ResourceSpec
+	147, // 150: taskqueue.TaskQueue.ReportWorkerEvent:input_type -> taskqueue.WorkerEvent
+	148, // 151: taskqueue.TaskQueue.ListWorkerEvents:input_type -> taskqueue.WorkerEventFilter
+	151, // 152: taskqueue.TaskQueue.DeleteWorkerEvent:input_type -> taskqueue.WorkerEventId
+	157, // 153: taskqueue.TaskQueue.PruneWorkerEvents:input_type -> taskqueue.WorkerEventPruneFilter
+	152, // 154: taskqueue.TaskQueue.ListAuditEvents:input_type -> taskqueue.AuditFilter
+	155, // 155: taskqueue.TaskQueue.PruneAuditEvents:input_type -> taskqueue.AuditPruneRequest
+	167, // 156: taskqueue.TaskQueue.GetTaskStatusCounts:input_type -> taskqueue.TaskStatusCountsRequest
+	24,  // 157: taskqueue.TaskQueue.SignalTask:input_type -> taskqueue.TaskSignalRequest
+	174, // 158: taskqueue.TaskQueue.ServerVersion:input_type -> google.protobuf.Empty
+	17,  // 159: taskqueue.TaskQueue.RequestWorkerUpgrade:input_type -> taskqueue.WorkerUpgradeRequest
+	174, // 160: taskqueue.TaskQueue.GetClientUpgradeInfo:input_type -> google.protobuf.Empty
+	0,   // 161: taskqueue.TaskQueue.SubmitTask:output_type -> taskqueue.TaskResponse
+	32,  // 162: taskqueue.TaskQueue.RegisterWorker:output_type -> taskqueue.WorkerId
+	23,  // 163: taskqueue.TaskQueue.PingAndTakeNewTasks:output_type -> taskqueue.TaskListAndOther
+	40,  // 164: taskqueue.TaskQueue.UpdateTaskStatus:output_type -> taskqueue.Ack
+	40,  // 165: taskqueue.TaskQueue.SendTaskLogs:output_type -> taskqueue.Ack
+	26,  // 166: taskqueue.TaskQueue.StreamTaskLogsOutput:output_type -> taskqueue.TaskLog
+	26,  // 167: taskqueue.TaskQueue.StreamTaskLogsErr:output_type -> taskqueue.TaskLog
+	29,  // 168: taskqueue.TaskQueue.GetLogsChunk:output_type -> taskqueue.LogChunkList
+	5,   // 169: taskqueue.TaskQueue.ListTasks:output_type -> taskqueue.TaskList
+	0,   // 170: taskqueue.TaskQueue.RetryTask:output_type -> taskqueue.TaskResponse
+	40,  // 171: taskqueue.TaskQueue.ForceRunTask:output_type -> taskqueue.Ack
+	0,   // 172: taskqueue.TaskQueue.EditAndRetryTask:output_type -> taskqueue.TaskResponse
+	0,   // 173: taskqueue.TaskQueue.EditTask:output_type -> taskqueue.TaskResponse
+	40,  // 174: taskqueue.TaskQueue.DeleteTask:output_type -> taskqueue.Ack
+	4,   // 175: taskqueue.TaskQueue.GetTask:output_type -> taskqueue.Task
+	13,  // 176: taskqueue.TaskQueue.EditStepCommand:output_type -> taskqueue.EditStepCommandResponse
+	15,  // 177: taskqueue.TaskQueue.ListWorkers:output_type -> taskqueue.WorkersList
+	38,  // 178: taskqueue.TaskQueue.CreateWorker:output_type -> taskqueue.WorkerIds
+	38,  // 179: taskqueue.TaskQueue.CreateWorkerByName:output_type -> taskqueue.WorkerIds
+	40,  // 180: taskqueue.TaskQueue.UpdateWorkerStatus:output_type -> taskqueue.Ack
+	53,  // 181: taskqueue.TaskQueue.DeleteWorker:output_type -> taskqueue.JobId
+	40,  // 182: taskqueue.TaskQueue.UpdateWorker:output_type -> taskqueue.Ack
+	40,  // 183: taskqueue.TaskQueue.UserUpdateWorker:output_type -> taskqueue.Ack
+	40,  // 184: taskqueue.TaskQueue.ResetWorkerCounters:output_type -> taskqueue.Ack
+	36,  // 185: taskqueue.TaskQueue.GetWorkerStatuses:output_type -> taskqueue.WorkerStatusResponse
+	54,  // 186: taskqueue.TaskQueue.ListJobs:output_type -> taskqueue.JobsList
+	57,  // 187: taskqueue.TaskQueue.GetJobStatuses:output_type -> taskqueue.JobStatusResponse
+	40,  // 188: taskqueue.TaskQueue.DeleteJob:output_type -> taskqueue.Ack
+	40,  // 189: taskqueue.TaskQueue.UpdateJob:output_type -> taskqueue.Ack
+	40,  // 190: taskqueue.TaskQueue.RetryJob:output_type -> taskqueue.Ack
+	48,  // 191: taskqueue.TaskQueue.ListFlavors:output_type -> taskqueue.FlavorsList
+	160, // 192: taskqueue.TaskQueue.ListProviders:output_type -> taskqueue.ProviderList
+	162, // 193: taskqueue.TaskQueue.ListRegions:output_type -> taskqueue.RegionList
+	164, // 194: taskqueue.TaskQueue.ListQuotas:output_type -> taskqueue.QuotaList
+	166, // 195: taskqueue.TaskQueue.CreateFlavor:output_type -> taskqueue.FlavorId
+	50,  // 196: taskqueue.TaskQueue.SetFlavorAvailability:output_type -> taskqueue.FlavorAvailabilityReply
+	59,  // 197: taskqueue.TaskQueue.GetRcloneConfig:output_type -> taskqueue.RcloneRemotes
+	62,  // 198: taskqueue.TaskQueue.GetDockerCredentials:output_type -> taskqueue.DockerCredentials
+	64,  // 199: taskqueue.TaskQueue.Login:output_type -> taskqueue.LoginResponse
+	65,  // 200: taskqueue.TaskQueue.GetCertificate:output_type -> taskqueue.Certificate
+	40,  // 201: taskqueue.TaskQueue.Logout:output_type -> taskqueue.Ack
+	68,  // 202: taskqueue.TaskQueue.CreateUser:output_type -> taskqueue.UserId
+	71,  // 203: taskqueue.TaskQueue.ListUsers:output_type -> taskqueue.UsersList
+	40,  // 204: taskqueue.TaskQueue.DeleteUser:output_type -> taskqueue.Ack
+	40,  // 205: taskqueue.TaskQueue.UpdateUser:output_type -> taskqueue.Ack
+	40,  // 206: taskqueue.TaskQueue.ChangePassword:output_type -> taskqueue.Ack
+	40,  // 207: taskqueue.TaskQueue.AdminResetPassword:output_type -> taskqueue.Ack
+	77,  // 208: taskqueue.TaskQueue.ListRecruiters:output_type -> taskqueue.RecruiterList
+	40,  // 209: taskqueue.TaskQueue.CreateRecruiter:output_type -> taskqueue.Ack
+	40,  // 210: taskqueue.TaskQueue.UpdateRecruiter:output_type -> taskqueue.Ack
+	40,  // 211: taskqueue.TaskQueue.DeleteRecruiter:output_type -> taskqueue.Ack
+	82,  // 212: taskqueue.TaskQueue.ListWorkflows:output_type -> taskqueue.WorkflowList
+	79,  // 213: taskqueue.TaskQueue.CreateWorkflow:output_type -> taskqueue.WorkflowId
+	40,  // 214: taskqueue.TaskQueue.UpdateWorkflowStatus:output_type -> taskqueue.Ack
+	40,  // 215: taskqueue.TaskQueue.DeleteWorkflow:output_type -> taskqueue.Ack
+	85,  // 216: taskqueue.TaskQueue.CreateChainEntries:output_type -> taskqueue.ChainEntryList
+	85,  // 217: taskqueue.TaskQueue.ListChainEntries:output_type -> taskqueue.ChainEntryList
+	84,  // 218: taskqueue.TaskQueue.GetChainEntry:output_type -> taskqueue.ChainEntry
+	84,  // 219: taskqueue.TaskQueue.SuspendChainEntry:output_type -> taskqueue.ChainEntry
+	84,  // 220: taskqueue.TaskQueue.ResumeChainEntry:output_type -> taskqueue.ChainEntry
+	84,  // 221: taskqueue.TaskQueue.CancelChainEntry:output_type -> taskqueue.ChainEntry
+	84,  // 222: taskqueue.TaskQueue.EditChainEntry:output_type -> taskqueue.ChainEntry
+	40,  // 223: taskqueue.TaskQueue.DebugAssignTask:output_type -> taskqueue.Ack
+	40,  // 224: taskqueue.TaskQueue.DebugRecruitStep:output_type -> taskqueue.Ack
+	0,   // 225: taskqueue.TaskQueue.DebugRetryTask:output_type -> taskqueue.TaskResponse
+	30,  // 226: taskqueue.TaskQueue.ListDependentPendingTasks:output_type -> taskqueue.TaskIds
+	97,  // 227: taskqueue.TaskQueue.ListSteps:output_type -> taskqueue.StepList
+	94,  // 228: taskqueue.TaskQueue.CreateStep:output_type -> taskqueue.StepId
+	40,  // 229: taskqueue.TaskQueue.DeleteStep:output_type -> taskqueue.Ack
+	101, // 230: taskqueue.TaskQueue.GetStepStats:output_type -> taskqueue.StepStatsResponse
+	107, // 231: taskqueue.TaskQueue.GetWorkerStats:output_type -> taskqueue.GetWorkerStatsResponse
+	110, // 232: taskqueue.TaskQueue.ListWorkerStatsHistory:output_type -> taskqueue.WorkerStatsHistoryList
+	112, // 233: taskqueue.TaskQueue.GetWorkerStatsSummary:output_type -> taskqueue.WorkerStatsSummary
+	114, // 234: taskqueue.TaskQueue.FetchList:output_type -> taskqueue.FetchListResponse
+	117, // 235: taskqueue.TaskQueue.FetchInfo:output_type -> taskqueue.FetchInfoResponse
+	116, // 236: taskqueue.TaskQueue.ReservePublishSuffix:output_type -> taskqueue.PublishSuffixResponse
+	119, // 237: taskqueue.TaskQueue.UploadTemplate:output_type -> taskqueue.UploadTemplateResponse
+	145, // 238: taskqueue.TaskQueue.DownloadTemplate:output_type -> taskqueue.FileContent
+	125, // 239: taskqueue.TaskQueue.RunTemplate:output_type -> taskqueue.TemplateRun
+	124, // 240: taskqueue.TaskQueue.ListTemplates:output_type -> taskqueue.TemplateList
+	122, // 241: taskqueue.TaskQueue.UpdateTemplate:output_type -> taskqueue.Template
+	126, // 242: taskqueue.TaskQueue.ListTemplateRuns:output_type -> taskqueue.TemplateRunList
+	40,  // 243: taskqueue.TaskQueue.UpdateTemplateRun:output_type -> taskqueue.Ack
+	40,  // 244: taskqueue.TaskQueue.DeleteTemplateRun:output_type -> taskqueue.Ack
+	125, // 245: taskqueue.TaskQueue.RegisterAdhocRun:output_type -> taskqueue.TemplateRun
+	40,  // 246: taskqueue.TaskQueue.UploadModule:output_type -> taskqueue.Ack
+	135, // 247: taskqueue.TaskQueue.ListModules:output_type -> taskqueue.ModuleList
+	135, // 248: taskqueue.TaskQueue.ListModulesFiltered:output_type -> taskqueue.ModuleList
+	145, // 249: taskqueue.TaskQueue.DownloadModule:output_type -> taskqueue.FileContent
+	40,  // 250: taskqueue.TaskQueue.DeleteModule:output_type -> taskqueue.Ack
+	141, // 251: taskqueue.TaskQueue.UpgradeBundledModules:output_type -> taskqueue.UpgradeBundledModulesResponse
+	143, // 252: taskqueue.TaskQueue.GetModuleOrigin:output_type -> taskqueue.ModuleOriginResponse
+	40,  // 253: taskqueue.TaskQueue.ForkModule:output_type -> taskqueue.Ack
+	130, // 254: taskqueue.TaskQueue.GetWorkspaceRoot:output_type -> taskqueue.WorkspaceRootResponse
+	130, // 255: taskqueue.TaskQueue.GetResourceRoot:output_type -> taskqueue.WorkspaceRootResponse
+	40,  // 256: taskqueue.TaskQueue.RegisterSpecifications:output_type -> taskqueue.Ack
+	40,  // 257: taskqueue.TaskQueue.ReportWorkerEvent:output_type -> taskqueue.Ack
+	150, // 258: taskqueue.TaskQueue.ListWorkerEvents:output_type -> taskqueue.WorkerEventList
+	40,  // 259: taskqueue.TaskQueue.DeleteWorkerEvent:output_type -> taskqueue.Ack
+	158, // 260: taskqueue.TaskQueue.PruneWorkerEvents:output_type -> taskqueue.WorkerEventPruneResult
+	154, // 261: taskqueue.TaskQueue.ListAuditEvents:output_type -> taskqueue.AuditEventList
+	156, // 262: taskqueue.TaskQueue.PruneAuditEvents:output_type -> taskqueue.AuditPruneResult
+	169, // 263: taskqueue.TaskQueue.GetTaskStatusCounts:output_type -> taskqueue.TaskStatusCountsResponse
+	40,  // 264: taskqueue.TaskQueue.SignalTask:output_type -> taskqueue.Ack
+	2,   // 265: taskqueue.TaskQueue.ServerVersion:output_type -> taskqueue.ServerVersionResponse
+	18,  // 266: taskqueue.TaskQueue.RequestWorkerUpgrade:output_type -> taskqueue.WorkerUpgradeReply
+	19,  // 267: taskqueue.TaskQueue.GetClientUpgradeInfo:output_type -> taskqueue.ClientUpgradeInfo
+	161, // [161:268] is the sub-list for method output_type
+	54,  // [54:161] is the sub-list for method input_type
 	54,  // [54:54] is the sub-list for extension type_name
 	54,  // [54:54] is the sub-list for extension extendee
 	0,   // [0:54] is the sub-list for field type_name
@@ -15400,34 +15511,34 @@ func file_taskqueue_proto_init() {
 	file_taskqueue_proto_msgTypes[110].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[111].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[112].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[116].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[117].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[118].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[119].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[120].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[121].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[122].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[123].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[125].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[126].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[131].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[135].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[145].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[146].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[127].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[128].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[133].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[137].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[147].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[150].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[151].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[155].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[161].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[148].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[149].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[152].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[153].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[157].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[163].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[165].OneofWrappers = []any{}
-	file_taskqueue_proto_msgTypes[166].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[167].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[168].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_taskqueue_proto_rawDesc), len(file_taskqueue_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   172,
+			NumMessages:   174,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

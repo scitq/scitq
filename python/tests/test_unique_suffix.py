@@ -4,16 +4,17 @@ in publish paths.
 Semantics (spec: docs/usage/yaml-templates.md):
 
   * Resolved ONCE at workflow.compile() time.
-  * NEW workflow: list the target parent folder; pick "" if clean,
-    else the first "-N" (N=1,2,…) whose parent is empty.
+  * NEW workflow: the server picks the first free suffix ("" then
+    "-N") and reserves its folders (ReservePublishSuffix; the selection
+    rules are tested server-side).
   * EXTEND workflow: derive from any existing task's publish URI
     by prefix-matching the template — no filesystem listing, no
     accidental new folder.
   * Zero cost when no publish template uses the placeholder.
 
 These tests target the substitution + derivation logic directly so
-we don't need a live server; the listing path (new workflow case)
-is exercised by mocking the client's fetch_list.
+we don't need a live server; the new-workflow case checks what the
+client asks the server for.
 """
 from types import SimpleNamespace
 
@@ -23,19 +24,16 @@ from scitq2.workflow import Task, Step, Workflow, _ExtendContext
 
 
 class _FakeClient:
-    """Minimal stand-in for Scitq2Client covering the calls the
-    resolver makes. `fetch_list` returns whatever's configured for
-    the URI; every other method raises to catch accidental calls."""
+    """Stand-in for Scitq2Client: records reserve_publish_suffix calls
+    and answers with a fixed suffix."""
 
-    def __init__(self, folder_content):
-        # folder_content: {uri_prefix: [list of entries]}. Empty list
-        # or missing key means "folder is empty / doesn't exist".
-        self._folder = folder_content
-        self.list_calls = []
+    def __init__(self, suffix=''):
+        self._suffix = suffix
+        self.reserve_calls = []
 
-    def fetch_list(self, uri):
-        self.list_calls.append(uri)
-        return list(self._folder.get(uri, []))
+    def reserve_publish_suffix(self, workflow_id, prefixes):
+        self.reserve_calls.append((workflow_id, prefixes))
+        return self._suffix
 
 
 def _make_workflow(publish_template, workflow_id=42, workflow_name='wf',
@@ -75,73 +73,33 @@ def test_no_placeholder_no_resolution():
     """Zero cost when no publish template uses the placeholder —
     resolver returns immediately, publish_suffix stays None."""
     wf = _make_workflow('s3://bkt/fixed/{SAMPLE}/')  # no {unique_suffix}
-    client = _FakeClient({})
+    client = _FakeClient()
     wf._resolve_publish_suffix(client)
     assert wf.publish_suffix is None
-    assert client.list_calls == [], "no listings should have been performed"
+    assert client.reserve_calls == []
 
 
-def test_clean_target_resolves_to_empty():
-    """Target folder is empty → suffix is "" (no path change).
-    The URI the resolver lists is the concrete target folder,
-    NOT the parent — parent-listing would give the same URI for
-    every candidate and produce a degenerate loop."""
+def test_new_workflow_reserves_through_server():
+    """The server's answer becomes the suffix; the client sends the
+    publish path up to the placeholder, with its workflow id."""
     wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/')
-    client = _FakeClient({})
+    client = _FakeClient('-2')
     wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == ''
-    assert client.list_calls == ['s3://bkt/x/']
-
-
-def test_first_collision_resolves_to_minus_one():
-    """Target folder has content → -1 checked → empty → suffix = -1."""
-    wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/')
-    client = _FakeClient({'s3://bkt/x/': ['s3://bkt/x/S001/']})
-    wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == '-1'
-    assert client.list_calls == ['s3://bkt/x/', 's3://bkt/x-1/']
-
-
-def test_climbing_collisions_finds_first_free():
-    wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/')
-    client = _FakeClient({
-        's3://bkt/x/':    ['e'],
-        's3://bkt/x-1/':  ['e'],
-        's3://bkt/x-2/':  ['e'],
-    })
-    wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == '-3'
-    assert client.list_calls == [
-        's3://bkt/x/', 's3://bkt/x-1/', 's3://bkt/x-2/', 's3://bkt/x-3/',
-    ]
-
-
-def test_exhausted_candidates_raises_loud():
-    """11 candidates ('' + -1…-10) all collide → RuntimeError.
-    Silent selection of -11 would hide a real problem (the operator's
-    output_uri root has become a graveyard) — better to force a
-    decision."""
-    wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/')
-    client = _FakeClient({
-        f's3://bkt/x{s}/': ['e']
-        for s in ([''] + [f'-{i}' for i in range(1, 11)])
-    })
-    with pytest.raises(RuntimeError, match=r"10\+ candidate suffixes"):
-        wf._resolve_publish_suffix(client)
+    assert wf.publish_suffix == '-2'
+    assert client.reserve_calls == [(42, ['s3://bkt/x'])]
 
 
 def test_workflow_scope_substitutions_in_prefix():
-    """{workflow_name} in the prefix must be substituted before
-    listing — otherwise we'd probe a URI containing the literal
-    placeholder string."""
+    """{workflow_name} in the prefix is substituted before the
+    reservation — otherwise the server would reserve a URI containing
+    the literal placeholder."""
     wf = _make_workflow(
         's3://bkt/{workflow_name}{unique_suffix}/{PAIR.REF}/',
         workflow_name='binning',
     )
-    client = _FakeClient({})
+    client = _FakeClient()
     wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == ''
-    assert client.list_calls == ['s3://bkt/binning/']
+    assert client.reserve_calls == [(42, ['s3://bkt/binning'])]
 
 
 def test_task_compile_substitutes_resolved_suffix():
@@ -178,19 +136,19 @@ def _make_extend_context(step_name, existing_publish):
 def test_extend_derives_empty_suffix_from_clean_publish():
     ext = _make_extend_context('s', 's3://bkt/x/S001/')
     wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/', extend=ext)
-    client = _FakeClient({})
+    client = _FakeClient('-9')
     wf._resolve_publish_suffix(client)
     assert wf.publish_suffix == ''
-    assert client.list_calls == [], "extend must not list the filesystem"
+    assert client.reserve_calls == [], "extend keeps the original folder"
 
 
 def test_extend_derives_minus_one_from_suffixed_publish():
     ext = _make_extend_context('s', 's3://bkt/x-1/S001/')
     wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/', extend=ext)
-    client = _FakeClient({})
+    client = _FakeClient('-9')
     wf._resolve_publish_suffix(client)
     assert wf.publish_suffix == '-1'
-    assert client.list_calls == []
+    assert client.reserve_calls == []
 
 
 def test_extend_derives_workflow_name_prefix():
@@ -203,7 +161,7 @@ def test_extend_derives_workflow_name_prefix():
         workflow_name='binning',
         extend=ext,
     )
-    client = _FakeClient({})
+    client = _FakeClient()
     wf._resolve_publish_suffix(client)
     assert wf.publish_suffix == '-1'
 
@@ -218,11 +176,11 @@ def test_extend_falls_through_to_new_when_existing_task_missing():
         step_ids={'s': 1}, tasks_by_step={}, workflow_name='wf',
     )
     wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/', extend=ext)
-    client = _FakeClient({})
+    client = _FakeClient('-1')
     wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == ''
-    assert client.list_calls == ['s3://bkt/x/'], \
-        "expected fallback to new-workflow listing when derivation fails"
+    assert wf.publish_suffix == '-1'
+    assert client.reserve_calls == [(42, ['s3://bkt/x'])], \
+        "expected fallback to a new reservation when derivation fails"
 
 
 def test_new_workflow_when_extend_has_no_matching_publish():
@@ -231,7 +189,7 @@ def test_new_workflow_when_extend_has_no_matching_publish():
     None, resolver falls through to fresh listing."""
     ext = _make_extend_context('s', 's3://other/bucket/S001/')
     wf = _make_workflow('s3://bkt/x{unique_suffix}/{PAIR.REF}/', extend=ext)
-    client = _FakeClient({})
+    client = _FakeClient('-1')
     wf._resolve_publish_suffix(client)
-    assert wf.publish_suffix == ''
-    assert client.list_calls == ['s3://bkt/x/']
+    assert wf.publish_suffix == '-1'
+    assert client.reserve_calls == [(42, ['s3://bkt/x'])]
