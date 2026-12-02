@@ -209,7 +209,7 @@ class Output(OutputBase):
 
         def build_path(task: "Task") -> Optional[str]:
             if task.publish is not None:
-                return task.publish
+                return task.resolved_publish()
             elif wf.workspace_root is not None:
                 return f"{wf.workspace_root}/{wf.full_name}/{task.full_name}/" + (self.globs or "") + self.action
             else:
@@ -355,6 +355,29 @@ class Task:
         ref.is_reference = True
         return ref
 
+    def resolved_publish(self) -> str:
+        """The publish path with the three workflow-scope placeholders
+        substituted. Used both for the task's own publish and for the inputs
+        downstream tasks read from it, so the two always agree.
+
+          {workflow_id}   always-unique integer, no filesystem cost,
+                          changes path shape on every run.
+          {workflow_name} workflow name — mostly for readability
+                          alongside {workflow_id}.
+          {unique_suffix} "" or "-N", reserved once at workflow.compile()
+                          (see Workflow._resolve_publish_suffix). Extend
+                          runs inherit it from the existing tasks.
+
+        All three stay literal through YAML compile because they are
+        neither params nor iter vars."""
+        wf = self.step.workflow
+        p = self.publish
+        if wf.workflow_id is not None:
+            p = p.replace('{workflow_id}', str(wf.workflow_id))
+        if wf.name:
+            p = p.replace('{workflow_name}', str(wf.name))
+        return p.replace('{unique_suffix}', wf.publish_suffix or '')
+
     def compile(self, client: Scitq2Client, opportunistic: bool = False, untrusted: Optional[List[str]] = None):
         # Reference tasks were synthesised in Step.compile from the
         # extend prefetch. Their task_id is already bound; everything
@@ -449,30 +472,7 @@ class Task:
         if wf.workspace_root is not None:
             resolved_output = f"{wf.workspace_root}/{wf.full_name}/{self.full_name}/"
         if self.publish is not None:
-            # Substitute the three workflow-scope placeholders in publish
-            # paths. All three are opt-in tools for collision-avoidance
-            # across runs — the workflow author picks which one fits:
-            #
-            #   {workflow_id}   always-unique integer, no filesystem cost,
-            #                   changes path shape on every run.
-            #   {workflow_name} workflow name — mostly for readability
-            #                   alongside {workflow_id}.
-            #   {unique_suffix} opt-in "" or "-N" resolved once at
-            #                   workflow.compile() by listing the parent
-            #                   folder. Zero path shape change on first
-            #                   run in a folder; "-N" only on collision.
-            #                   Extend runs INHERIT the suffix from the
-            #                   existing workflow (derived from any
-            #                   existing task's publish URI, no re-list).
-            #
-            # All three are literal until this point — YAML compile
-            # leaves them alone because they aren't params or iter vars.
-            resolved_publish = self.publish
-            if wf.workflow_id is not None:
-                resolved_publish = resolved_publish.replace('{workflow_id}', str(wf.workflow_id))
-            if wf.name:
-                resolved_publish = resolved_publish.replace('{workflow_name}', str(wf.name))
-            resolved_publish = resolved_publish.replace('{unique_suffix}', wf.publish_suffix or '')
+            resolved_publish = self.resolved_publish()
             if resolved_output is None:
                 # No workspace — publish path doubles as output (legacy behavior)
                 resolved_output = resolved_publish

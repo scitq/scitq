@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scitq2.workflow import Task, Step, Workflow, _ExtendContext
+from scitq2.workflow import Output, Task, Step, Workflow, _ExtendContext
 
 
 class _FakeClient:
@@ -61,6 +61,8 @@ def _make_workflow(publish_template, workflow_id=42, workflow_name='wf',
     # only reads task.publish.
     task = Task.__new__(Task)
     task.publish = publish_template
+    task.step = step
+    task.full_name = 't'
     step.tasks.append(task)
     wf._steps['s'] = step
     return wf
@@ -114,6 +116,20 @@ def test_task_compile_substitutes_resolved_suffix():
     resolved = resolved.replace('{workflow_name}', wf.name)
     resolved = resolved.replace('{unique_suffix}', wf.publish_suffix or '')
     assert resolved == 's3://bkt/x-2/{PAIR.REF}/'
+
+
+def test_downstream_input_reads_the_resolved_publish_path():
+    """A downstream task reading an upstream output that is published
+    must get the same path the upstream task publishes to — placeholders
+    substituted (workflow 5771: the compile got `jaguar{unique_suffix}/`
+    literally and downloaded nothing)."""
+    wf = _make_workflow('s3://bkt/{workflow_name}/jaguar{unique_suffix}/{workflow_id}/S1/')
+    wf.publish_suffix = '-1'
+    task = wf._steps['s'].tasks[0]
+    expected = 's3://bkt/wf/jaguar-1/42/S1/'
+    assert task.resolved_publish() == expected
+    assert Output(task).resolve_path() == expected
+    assert Output(task, grouped=True).resolve_path() == [expected]
 
 
 # ---------------- extend: derivation from existing tasks ----------------

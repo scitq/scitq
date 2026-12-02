@@ -77,7 +77,7 @@ func Run(cfg config.Config, c config.OpenstackConfig) error {
 	}
 
 	// 2) Prices + disk/GPU/NVMe tags from public page (mutates flavors in idxFlavors)
-	if err := enrichMetricsWithOVHPrices(metrics, regions, idxFlavors); err != nil {
+	if err := enrichMetricsWithOVHPrices(metrics, idxFlavors); err != nil {
 		return err
 	}
 
@@ -299,38 +299,16 @@ func fetchOVHFlavors(client *ovh.Client, providerId int32, service string, regio
 
 // ---------- Pricing page scraping (French locale tables) ----------
 
+const ovhPricesURL = "https://www.ovhcloud.com/fr/public-cloud/prices/"
+
 var (
-	rePriceEURhr = regexp.MustCompile(`([0-9]+(?:,[0-9]+)?).*€.*HT/heure`)
-	reDisk       = regexp.MustCompile(`(?i)((?P<n>[0-9]+)\s*x\s*)?(?P<value>[0-9]+(?:\.[0-9]+)?)\s*(?P<unit>T|G|M)o`)
-	reGPUmem     = regexp.MustCompile(`(?i)((?P<n>[0-9]+)\s*)?.+\s(?P<value>[0-9]+)\s*Go`)
-	gpuNIdx      int
-	gpuVIdx      int
+	rePriceEUR = regexp.MustCompile(`([0-9][0-9 ]*(?:,[0-9]+)?)\s*€`)
+	reGPUCount = regexp.MustCompile(`^([0-9]+)\s*[x×]`)
+	reGPUMem   = regexp.MustCompile(`\(([0-9]+)\s*Go`)
 )
 
-func init() {
-	gpuNIdx = reGPUmem.SubexpIndex("n")
-	gpuVIdx = reGPUmem.SubexpIndex("value")
-}
-
-func enrichMetricsWithOVHPrices(metrics []*updater.FlavorMetrics, regions []string, flavorsByName map[string]*updater.Flavor) error {
-	// Build index flavor|region -> *FlavorMetrics
-	idxMetrics := make(map[string]*updater.FlavorMetrics, len(metrics))
-	for _, fm := range metrics {
-		idxMetrics[keyFR(fm.FlavorName, fm.RegionName)] = fm
-	}
-	// Also index metrics by flavor name → all its region entries
-	idxByFlavor := make(map[string][]*updater.FlavorMetrics)
-	for _, fm := range metrics {
-		idxByFlavor[fm.FlavorName] = append(idxByFlavor[fm.FlavorName], fm)
-		// NBSP-tolerant key (in case HTML uses \u00A0); helps when matching from table names
-		k := strings.ReplaceAll(fm.FlavorName, "\u00a0", " ")
-		if k != fm.FlavorName {
-			idxByFlavor[k] = append(idxByFlavor[k], fm)
-		}
-	}
-
-	url := "https://www.ovhcloud.com/fr/public-cloud/prices/"
-	req, _ := http.NewRequest(http.MethodGet, url, nil)
+func enrichMetricsWithOVHPrices(metrics []*updater.FlavorMetrics, flavorsByName map[string]*updater.Flavor) error {
+	req, _ := http.NewRequest(http.MethodGet, ovhPricesURL, nil)
 	req.Header.Set("User-Agent", "scitq-updater/1.0")
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
@@ -341,171 +319,99 @@ func enrichMetricsWithOVHPrices(metrics []*updater.FlavorMetrics, regions []stri
 	if resp.StatusCode/100 != 2 {
 		return fmt.Errorf("prices HTTP %d", resp.StatusCode)
 	}
-
 	doc, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
 		return fmt.Errorf("parse html: %w", err)
 	}
+	if n := applyOVHPrices(doc, metrics, flavorsByName); n == 0 {
+		// Prices then stay at their last scraped value and flavors lose their
+		// GPU/NVMe tags: the page layout has changed and this parser needs
+		// updating.
+		log.Printf("⚠️ OVH prices: no flavor of this project found in the instance tables of %s", ovhPricesURL)
+	}
+	return nil
+}
 
-	// We look for tables that contain headers including Nom / Prix / Stockage / GPU
+// applyOVHPrices reads the instance tables of the OVH pricing page (columns
+// Nom, Stockage, Prix(HT/heure), and optionally GPU, Disques NVMe) and sets
+// the hourly cost of every region entry of a flavor, its GPU fields and its
+// NVMe tag. Returns the number of flavors found.
+func applyOVHPrices(doc *goquery.Document, metrics []*updater.FlavorMetrics, flavorsByName map[string]*updater.Flavor) int {
+	metricsByFlavor := make(map[string][]*updater.FlavorMetrics)
+	for _, fm := range metrics {
+		metricsByFlavor[fm.FlavorName] = append(metricsByFlavor[fm.FlavorName], fm)
+	}
+
+	found := 0
 	doc.Find("table").Each(func(_ int, table *goquery.Selection) {
-		headers := extractHeaders(table)
-		if !hasAny(headers, []string{"Nom"}) || !hasAny(headers, []string{"Prix"}) || !hasAny(headers, []string{"Stockage"}) {
-			return // not a matching table
+		col := map[string]int{}
+		table.Find("thead th").Each(func(i int, th *goquery.Selection) {
+			col[normalizeHeader(th.Text())] = i
+		})
+		nameCol, okName := col["Nom"]
+		priceCol, okPrice := col["Prix(HT/heure)"]
+		storCol, okStor := col["Stockage"]
+		if !okName || !okPrice || !okStor {
+			return
 		}
-
-		// Build column index map
-		idx := map[string]int{}
-		for i, h := range headers {
-			idx[strings.TrimSpace(h)] = i
-		}
+		gpuCol, hasGPUCol := col["GPU"]
+		nvmeCol, hasNVMeCol := col["DisquesNVMe"]
 
 		table.Find("tbody tr").Each(func(_ int, tr *goquery.Selection) {
 			cells := tr.Find("td")
-			// Build a per-row map from header label to cell text, tolerating fewer cells than headers (due to hidden/optional cols)
-			rowMap := make(map[string]string, cells.Length())
-			limit := len(headers)
-			if cells.Length() < limit {
-				limit = cells.Length()
+			cell := func(i int) string {
+				return strings.TrimSpace(strings.ReplaceAll(cells.Eq(i).Text(), "\u00a0", " "))
 			}
-			for i := 0; i < limit; i++ {
-				key := strings.TrimSpace(headers[i])
-				val := strings.TrimSpace(cells.Eq(i).Text())
-				rowMap[key] = val
+			// The title attribute holds the bare name; the text may carry a
+			// badge such as "Temporairement épuisé".
+			name, ok := cells.Eq(nameCol).Attr("title")
+			if !ok {
+				name = cell(nameCol)
 			}
-
-			textAt := func(col string) string {
-				if v, ok := rowMap[col]; ok && strings.TrimSpace(v) != "" {
-					return strings.TrimSpace(v)
-				}
-				// fuzzy: look for a header that contains the requested label (case-insensitive)
-				want := strings.ToLower(col)
-				for k, v := range rowMap {
-					if strings.Contains(strings.ToLower(k), want) && strings.TrimSpace(v) != "" {
-						return strings.TrimSpace(v)
-					}
-				}
-				return ""
-			}
-
-			name := textAt("Nom")
-			if name == "" {
+			name = strings.TrimSpace(name)
+			fl := flavorsByName[name]
+			if fl == nil {
 				return
 			}
-			// Use a tolerant key that replaces NBSP with regular spaces; keeps ASCII intact
-			nameKey := strings.ReplaceAll(name, "\u00a0", " ")
+			found++
 
-			// Price
-			if priceStr := textAt("Prix"); priceStr != "" {
-				// Normalize non-breaking spaces which \s does not match in Go regex
-				priceNorm := strings.ReplaceAll(priceStr, "\u00a0", " ")
-				if m := rePriceEURhr.FindStringSubmatch(priceNorm); m != nil {
-					p, _ := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", "."), 64)
-					// Set price for all existing (flavor,region) entries for this flavor
-					if list, ok := idxByFlavor[nameKey]; ok {
-						for _, fm := range list {
-							fm.Cost = p
-						}
-					} else {
-						// Fallback: try raw name if NBSP-normalization changed it
-						if list, ok := idxByFlavor[strings.TrimSpace(name)]; ok {
-							for _, fm := range list {
-								fm.Cost = p
-							}
-						}
+			if m := rePriceEUR.FindStringSubmatch(cell(priceCol)); m != nil {
+				p, err := strconv.ParseFloat(strings.ReplaceAll(strings.ReplaceAll(m[1], " ", ""), ",", "."), 64)
+				if err == nil {
+					for _, fm := range metricsByFlavor[name] {
+						fm.Cost = p
 					}
 				}
 			}
 
-			// Disk + NVMe tag
-			if stor := textAt("Stockage"); stor != "" {
-				storNorm := strings.ReplaceAll(stor, "\u00a0", " ")
-				// Disk numbers like "2 x 200 Go" or "1 To"
-				matches := reDisk.FindAllStringSubmatch(storNorm, -1)
-				for _, m := range matches {
-					n := 1
-					if m[2] != "" { // group n
-						if v, err := strconv.Atoi(strings.TrimSpace(m[2])); err == nil {
-							n = v
-						}
-					}
-					val, _ := strconv.ParseFloat(strings.TrimSpace(m[3]), 64)
-					unit := strings.ToUpper(strings.TrimSpace(m[4])) // G or T or M
-					switch unit {
-					case "M":
-						val = val / 1024.0
-					case "G":
-						// val = val
-					case "T":
-						val = val * 1024.0
-					}
-					diskGB := int(float64(n) * val)
-					_ = diskGB // kept for parity; actual flavor disk is already populated from OVH API
-				}
-				if strings.Contains(strings.ToUpper(stor), "NVME") {
-					if fl, ok := flavorsByName[nameKey]; ok {
-						fl.HasQuickDisk = true
-					} else if fl, ok := flavorsByName[strings.TrimSpace(name)]; ok { // fallback raw
-						fl.HasQuickDisk = true
-					}
-				}
+			if strings.Contains(strings.ToUpper(cell(storCol)), "NVME") ||
+				(hasNVMeCol && cell(nvmeCol) != "" && cell(nvmeCol) != "-") {
+				fl.HasQuickDisk = true
 			}
 
-			// GPU column (optional)
-			if _, hasGPUCol := idx["GPU"]; hasGPUCol {
-				gpu := textAt("GPU")
-				if gpu != "" {
-					if fl, ok := flavorsByName[nameKey]; ok {
-						fl.HasGPU = true
-						fl.GPU = gpu // GPU is a string field in Flavor
-						gpuNorm := strings.ReplaceAll(gpu, "\u00a0", " ")
-						total := 0
-						for _, m := range reGPUmem.FindAllStringSubmatch(gpuNorm, -1) {
-							n := 1
-							if gpuNIdx > 0 && gpuNIdx < len(m) && strings.TrimSpace(m[gpuNIdx]) != "" {
-								if v, err := strconv.Atoi(strings.TrimSpace(m[gpuNIdx])); err == nil {
-									n = v
-								}
-							}
-							if gpuVIdx > 0 && gpuVIdx < len(m) {
-								if val, err := strconv.Atoi(strings.TrimSpace(m[gpuVIdx])); err == nil {
-									total += n * val
-								}
-							}
-						}
-						if total > 0 {
-							fl.GPUMem = total
-						}
-					} else if fl, ok := flavorsByName[strings.TrimSpace(name)]; ok {
-						// fallback
-						fl.HasGPU = true
-						fl.GPU = gpu
+			if hasGPUCol {
+				if gpu := cell(gpuCol); gpu != "" && gpu != "-" {
+					fl.HasGPU = true
+					fl.GPU = gpu
+					fl.GPUCount = 1
+					if m := reGPUCount.FindStringSubmatch(gpu); m != nil {
+						fl.GPUCount, _ = strconv.Atoi(m[1])
+					}
+					if m := reGPUMem.FindStringSubmatch(gpu); m != nil {
+						perGPU, _ := strconv.Atoi(m[1])
+						fl.GPUMem = fl.GPUCount * perGPU
 					}
 				}
 			}
 		})
 	})
-
-	return nil
+	return found
 }
 
-func extractHeaders(table *goquery.Selection) []string {
-	headers := []string{}
-	table.Find("thead th").Each(func(_ int, th *goquery.Selection) {
-		headers = append(headers, strings.TrimSpace(th.Text()))
-	})
-	return headers
-}
-
-func hasAny(list []string, targets []string) bool {
-	for _, t := range targets {
-		for _, s := range list {
-			if strings.EqualFold(strings.TrimSpace(s), t) {
-				return true
-			}
-		}
-	}
-	return false
+// normalizeHeader drops every space so "Prix (HT/heure)" and "Prix(HT/heure)"
+// (the text of nested spans) read the same.
+func normalizeHeader(h string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(h, "\u00a0", " ")), "")
 }
 
 // ---------- small helpers ----------
