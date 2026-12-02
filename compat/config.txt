@@ -119,6 +119,7 @@ config scitq.http_port:int
 config scitq.https_port:int
 config scitq.idle_timeout:int
 config scitq.jwt_secret:string
+config scitq.log_keep_days:int
 config scitq.log_level:string
 config scitq.log_root:string
 config scitq.max_db_concurrency:int
