@@ -4316,7 +4316,7 @@ func (x *ResetWorkerCountersRequest) GetClearSuccesses() bool {
 
 type ListFlavorsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"` // 0: every row (one row per flavor and region)
 	Filter        string                 `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -11622,11 +11622,13 @@ func (x *FileContent) GetContent() []byte {
 }
 
 type ResourceSpec struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
-	Cpu           int32                  `protobuf:"varint,2,opt,name=cpu,proto3" json:"cpu,omitempty"`
-	Mem           float32                `protobuf:"fixed32,3,opt,name=mem,proto3" json:"mem,omitempty"`
-	Disk          float32                `protobuf:"fixed32,4,opt,name=disk,proto3" json:"disk,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	Cpu      int32                  `protobuf:"varint,2,opt,name=cpu,proto3" json:"cpu,omitempty"`
+	Mem      float32                `protobuf:"fixed32,3,opt,name=mem,proto3" json:"mem,omitempty"`
+	Disk     float32                `protobuf:"fixed32,4,opt,name=disk,proto3" json:"disk,omitempty"`
+	// nvidia-smi device count; a local flavor takes it as its gpu_count
+	GpuCount      *int32 `protobuf:"varint,5,opt,name=gpu_count,json=gpuCount,proto3,oneof" json:"gpu_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -11685,6 +11687,13 @@ func (x *ResourceSpec) GetMem() float32 {
 func (x *ResourceSpec) GetDisk() float32 {
 	if x != nil {
 		return x.Disk
+	}
+	return 0
+}
+
+func (x *ResourceSpec) GetGpuCount() int32 {
+	if x != nil && x.GpuCount != nil {
+		return *x.GpuCount
 	}
 	return 0
 }
@@ -14688,12 +14697,15 @@ const file_taskqueue_proto_rawDesc = "" +
 	"newVersion\"C\n" +
 	"\vFileContent\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x18\n" +
-	"\acontent\x18\x02 \x01(\fR\acontent\"c\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\"\x93\x01\n" +
 	"\fResourceSpec\x12\x1b\n" +
 	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x10\n" +
 	"\x03cpu\x18\x02 \x01(\x05R\x03cpu\x12\x10\n" +
 	"\x03mem\x18\x03 \x01(\x02R\x03mem\x12\x12\n" +
-	"\x04disk\x18\x04 \x01(\x02R\x04disk\"\xd2\x01\n" +
+	"\x04disk\x18\x04 \x01(\x02R\x04disk\x12 \n" +
+	"\tgpu_count\x18\x05 \x01(\x05H\x00R\bgpuCount\x88\x01\x01B\f\n" +
+	"\n" +
+	"_gpu_count\"\xd2\x01\n" +
 	"\vWorkerEvent\x12 \n" +
 	"\tworker_id\x18\x01 \x01(\x05H\x00R\bworkerId\x88\x01\x01\x12\x1f\n" +
 	"\vworker_name\x18\x02 \x01(\tR\n" +
@@ -15522,6 +15534,7 @@ func file_taskqueue_proto_init() {
 	file_taskqueue_proto_msgTypes[128].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[133].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[137].OneofWrappers = []any{}
+	file_taskqueue_proto_msgTypes[146].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[147].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[148].OneofWrappers = []any{}
 	file_taskqueue_proto_msgTypes[149].OneofWrappers = []any{}

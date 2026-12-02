@@ -884,7 +884,7 @@ message ResetWorkerCountersRequest {
 }
 
 message ListFlavorsRequest {
-    int32 limit = 1 ;
+    int32 limit = 1 ; // 0: every row (one row per flavor and region)
     string filter = 2 ; 
 }
 
@@ -1897,6 +1897,8 @@ message ResourceSpec {
   int32 cpu = 2;
   float mem = 3;
   float disk = 4;
+  // nvidia-smi device count; a local flavor takes it as its gpu_count
+  optional int32 gpu_count = 5;
 }
 
 message WorkerEvent {

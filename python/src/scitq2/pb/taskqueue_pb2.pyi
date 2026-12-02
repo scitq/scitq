@@ -2066,16 +2066,18 @@ class FileContent(_message.Message):
     def __init__(self, filename: _Optional[str] = ..., content: _Optional[bytes] = ...) -> None: ...
 
 class ResourceSpec(_message.Message):
-    __slots__ = ("worker_id", "cpu", "mem", "disk")
+    __slots__ = ("worker_id", "cpu", "mem", "disk", "gpu_count")
     WORKER_ID_FIELD_NUMBER: _ClassVar[int]
     CPU_FIELD_NUMBER: _ClassVar[int]
     MEM_FIELD_NUMBER: _ClassVar[int]
     DISK_FIELD_NUMBER: _ClassVar[int]
+    GPU_COUNT_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
     cpu: int
     mem: float
     disk: float
-    def __init__(self, worker_id: _Optional[str] = ..., cpu: _Optional[int] = ..., mem: _Optional[float] = ..., disk: _Optional[float] = ...) -> None: ...
+    gpu_count: int
+    def __init__(self, worker_id: _Optional[str] = ..., cpu: _Optional[int] = ..., mem: _Optional[float] = ..., disk: _Optional[float] = ..., gpu_count: _Optional[int] = ...) -> None: ...
 
 class WorkerEvent(_message.Message):
     __slots__ = ("worker_id", "worker_name", "level", "event_class", "message", "details_json")

@@ -195,3 +195,76 @@ func TestRegisterWorker_GPUCountMatch_NoEvent(t *testing.T) {
 	require.Equal(t, 0, count,
 		"no mismatch event expected when measured == theoretical")
 }
+
+// TestRegisterSpecifications_LocalFlavorFollowsHostGPU: a permanent
+// worker's local flavor is the host itself, so the host's nvidia-smi
+// count becomes its gpu_count (and has_gpu), like cpu/mem/disk, and
+// re-registering raises no mismatch event. A legacy client that
+// reports no count leaves the value as it is.
+func TestRegisterSpecifications_LocalFlavorFollowsHostGPU(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	serverAddr, _, adminUser, adminPassword, cleanup := startServerForTest(t, nil)
+	defer cleanup()
+
+	var c cli.CLI
+	c.Attr.Server = serverAddr
+	out, err := runCLICommand(c, []string{"login", "--user", adminUser, "--password", adminPassword})
+	require.NoError(t, err)
+	qclient, err := lib.CreateClient(serverAddr, extractToken(out))
+	require.NoError(t, err)
+	defer qclient.Close()
+	qc := qclient.Client
+
+	db, err := sql.Open("postgres", dbURLForAddr(t, serverAddr))
+	require.NoError(t, err)
+	defer db.Close()
+
+	one := int32(1)
+	workerName := fmt.Sprintf("thrips-%d", time.Now().UnixNano())
+	register := func(gpu *int32) int32 {
+		res, err := qc.RegisterWorker(ctx, &pb.WorkerInfo{Name: workerName, Concurrency: &one, GpuCount: gpu})
+		require.NoError(t, err)
+		ack, err := qc.RegisterSpecifications(ctx, &pb.ResourceSpec{
+			WorkerId: fmt.Sprintf("%d", res.WorkerId), Cpu: 16, Mem: 64, Disk: 500, GpuCount: gpu,
+		})
+		require.NoError(t, err)
+		require.True(t, ack.Success)
+		return res.WorkerId
+	}
+	flavorGPU := func(workerID int32) (int32, bool) {
+		var n int32
+		var has bool
+		require.NoError(t, db.QueryRow(`
+			SELECT f.gpu_count, f.has_gpu FROM worker w JOIN flavor f ON f.flavor_id = w.flavor_id
+			WHERE w.worker_id = $1`, workerID).Scan(&n, &has))
+		return n, has
+	}
+
+	// First boot creates the local flavor with the host's count.
+	zero, two := int32(0), int32(2)
+	workerID := register(&zero)
+	n, has := flavorGPU(workerID)
+	require.Equal(t, int32(0), n)
+	require.False(t, has)
+
+	// A GPU is installed: the next boot carries it into the flavor, and
+	// the boot after that sees no mismatch.
+	register(&two)
+	n, has = flavorGPU(workerID)
+	require.Equal(t, int32(2), n)
+	require.True(t, has)
+	register(&two)
+
+	// A legacy client reports nothing: the flavor keeps its count.
+	register(nil)
+	n, _ = flavorGPU(workerID)
+	require.Equal(t, int32(2), n)
+
+	var events int
+	require.NoError(t, db.QueryRow(`
+		SELECT count(*) FROM worker_event
+		WHERE worker_id = $1 AND event_class = 'gpu_count_mismatch'`, workerID).Scan(&events))
+	require.Equal(t, 0, events, "a local flavor is synced, never reported as drift")
+}

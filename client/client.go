@@ -143,7 +143,7 @@ var activeSince sync.Map    // map[int32]time.Time
 var executingTasks sync.Map // map[int32]struct{}
 
 // auto detect self specs
-func (w *WorkerConfig) registerSpecs(client pb.TaskQueueClient) {
+func (w *WorkerConfig) registerSpecs(client pb.TaskQueueClient, gpuCount int32) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -187,6 +187,7 @@ func (w *WorkerConfig) registerSpecs(client pb.TaskQueueClient) {
 		Cpu:      cpuCount,
 		Mem:      totalMem,
 		Disk:     freeDisk,
+		GpuCount: &gpuCount,
 	}
 	res, err := client.RegisterSpecifications(ctx, req)
 	if err != nil {
@@ -194,10 +195,11 @@ func (w *WorkerConfig) registerSpecs(client pb.TaskQueueClient) {
 		return
 	}
 	if res.Success {
-		log.Printf("📦 Registered specs: CPU=%d MEM=%.1f GiB DISK=%.1f GiB",
+		log.Printf("📦 Registered specs: CPU=%d MEM=%.1f GiB DISK=%.1f GiB GPU=%d",
 			req.Cpu,
 			req.Mem,
 			req.Disk,
+			gpuCount,
 		)
 	}
 }
@@ -244,7 +246,7 @@ func (w *WorkerConfig) registerWorker(client pb.TaskQueueClient, running []int32
 		log.Fatalf("Failed to register worker: %v", err)
 	}
 	w.WorkerId = res.WorkerId
-	w.registerSpecs(client)
+	w.registerSpecs(client, gpuCount)
 	log.Printf("✅ Worker %s registered with concurrency %d (version %s, commit %s, arch %s)",
 		w.Name, w.Concurrency, workerVersion, shortSha(workerCommit), buildArch)
 	return res.KeptTaskIds

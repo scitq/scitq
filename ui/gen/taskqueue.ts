@@ -1774,7 +1774,7 @@ export interface ListFlavorsRequest {
     /**
      * @generated from protobuf field: int32 limit = 1
      */
-    limit: number;
+    limit: number; // 0: every row (one row per flavor and region)
     /**
      * @generated from protobuf field: string filter = 2
      */
@@ -4368,6 +4368,12 @@ export interface ResourceSpec {
      * @generated from protobuf field: float disk = 4
      */
     disk: number;
+    /**
+     * nvidia-smi device count; a local flavor takes it as its gpu_count
+     *
+     * @generated from protobuf field: optional int32 gpu_count = 5
+     */
+    gpuCount?: number;
 }
 /**
  * @generated from protobuf message taskqueue.WorkerEvent
@@ -16317,7 +16323,8 @@ class ResourceSpec$Type extends MessageType<ResourceSpec> {
             { no: 1, name: "worker_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 2, name: "cpu", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
             { no: 3, name: "mem", kind: "scalar", T: 2 /*ScalarType.FLOAT*/ },
-            { no: 4, name: "disk", kind: "scalar", T: 2 /*ScalarType.FLOAT*/ }
+            { no: 4, name: "disk", kind: "scalar", T: 2 /*ScalarType.FLOAT*/ },
+            { no: 5, name: "gpu_count", kind: "scalar", opt: true, T: 5 /*ScalarType.INT32*/ }
         ]);
     }
     create(value?: PartialMessage<ResourceSpec>): ResourceSpec {
@@ -16347,6 +16354,9 @@ class ResourceSpec$Type extends MessageType<ResourceSpec> {
                 case /* float disk */ 4:
                     message.disk = reader.float();
                     break;
+                case /* optional int32 gpu_count */ 5:
+                    message.gpuCount = reader.int32();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -16371,6 +16381,9 @@ class ResourceSpec$Type extends MessageType<ResourceSpec> {
         /* float disk = 4; */
         if (message.disk !== 0)
             writer.tag(4, WireType.Bit32).float(message.disk);
+        /* optional int32 gpu_count = 5; */
+        if (message.gpuCount !== undefined)
+            writer.tag(5, WireType.Varint).int32(message.gpuCount);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

@@ -3685,25 +3685,24 @@ func (s *taskQueueServer) RegisterWorker(ctx context.Context, req *pb.WorkerInfo
 	s.watchdog.WorkerRegistered(workerID, isPermanent)
 
 	// GPU count cross-check. The worker reports its host-measured
-	// nvidia-smi count; the flavor catalog carries the theoretical
-	// count from the per-SKU table. Mismatch usually means catalog
-	// drift (operator hasn't refreshed gpu.tsv since Azure published
-	// a new GPU SKU, or a permanent worker's GPU was swapped
-	// out-of-band). Emit a W-level worker_event so the operator
-	// sees it on the worker's badge without us silently
-	// overriding the catalog — auto-override on a single worker's
-	// report would mis-correct a per-VM hardware fault (broken
-	// GPU on one host of an otherwise healthy flavor) into a
-	// fleet-wide downgrade. Skip when the worker reported nothing
-	// (legacy client, or nvidia-smi missing on a host we believed
-	// had no GPU).
+	// nvidia-smi count; a provider flavor carries the theoretical
+	// count from the provider catalog. Mismatch usually means catalog
+	// drift (the updater misread a GPU SKU). Emit a W-level
+	// worker_event so the operator sees it on the worker's badge
+	// without overriding the catalog — auto-override on a single
+	// worker's report would mis-correct a per-VM hardware fault
+	// (broken GPU on one host of an otherwise healthy flavor) into a
+	// fleet-wide downgrade. A local flavor is the host's own and
+	// RegisterSpecifications syncs it from the same count, so it is
+	// left out. Skip when the worker reported nothing (legacy client).
 	if req.GpuCount != nil {
 		var theoretical sql.NullInt32
 		_ = s.db.QueryRow(`
 			SELECT f.gpu_count
 			FROM worker w
-			LEFT JOIN flavor f ON f.flavor_id = w.flavor_id
-			WHERE w.worker_id = $1
+			JOIN flavor f ON f.flavor_id = w.flavor_id
+			LEFT JOIN provider p ON p.provider_id = f.provider_id
+			WHERE w.worker_id = $1 AND p.provider_name IS DISTINCT FROM 'local'
 		`, workerID).Scan(&theoretical)
 		measured := *req.GpuCount
 		if theoretical.Valid && theoretical.Int32 != measured {
@@ -5766,16 +5765,16 @@ func (s *taskQueueServer) ListFlavors(ctx context.Context, req *pb.ListFlavorsRe
 		f.cpu,
 		f.mem,
 		f.disk,
-		f.bandwidth,
-		f.gpu,
-		f.gpumem,
-		f.has_gpu,
+		COALESCE(f.bandwidth, 0),
+		COALESCE(f.gpu, ''),
+		COALESCE(f.gpumem, 0),
+		COALESCE(f.has_gpu, false),
 		f.gpu_count,
-		f.has_quick_disks,
+		COALESCE(f.has_quick_disks, false),
 		r.region_id,
 		r.region_name,
-		fr.eviction,
-		fr.cost
+		COALESCE(fr.eviction, 0),
+		COALESCE(fr.cost, 0)
 	FROM flavor f
 	JOIN flavor_region fr ON f.flavor_id = fr.flavor_id
 	JOIN region r ON fr.region_id = r.region_id
@@ -5784,7 +5783,10 @@ func (s *taskQueueServer) ListFlavors(ctx context.Context, req *pb.ListFlavorsRe
 	if len(conditions) > 0 {
 		baseQuery += "\nWHERE " + strings.Join(conditions, " AND ")
 	}
-	baseQuery += fmt.Sprintf("\nORDER BY fr.cost LIMIT %d;", req.Limit)
+	baseQuery += "\nORDER BY fr.cost"
+	if req.Limit > 0 {
+		baseQuery += fmt.Sprintf(" LIMIT %d", req.Limit)
+	}
 
 	//log.Printf("Final query: %s", baseQuery)
 
@@ -7777,10 +7779,10 @@ func (s *taskQueueServer) RegisterSpecifications(ctx context.Context, req *taskq
 	if !currentFlavorId.Valid {
 		var newFlavorId int32
 		err = tx.QueryRowContext(ctx, `
-			INSERT INTO flavor (provider_id, flavor_name, cpu, mem, disk)
-			VALUES ($1, (SELECT worker_name FROM worker WHERE worker_id=$2), $3, $4, $5)
+			INSERT INTO flavor (provider_id, flavor_name, cpu, mem, disk, gpu_count, has_gpu)
+			VALUES ($1, (SELECT worker_name FROM worker WHERE worker_id=$2), $3, $4, $5, COALESCE($6::int, 0), COALESCE($6::int, 0) > 0)
 			RETURNING flavor_id
-		`, providerId, req.WorkerId, req.Cpu, req.Mem, req.Disk).Scan(&newFlavorId)
+		`, providerId, req.WorkerId, req.Cpu, req.Mem, req.Disk, nullInt32(req.GpuCount)).Scan(&newFlavorId)
 		if err != nil {
 			return &taskqueuepb.Ack{Success: false}, fmt.Errorf("failed to create flavor: %w", err)
 		}
@@ -7826,28 +7828,18 @@ func (s *taskQueueServer) RegisterSpecifications(ctx context.Context, req *taskq
 
 		log.Printf("✅ Assigned new local flavor %d to worker %s", newFlavorId, req.WorkerId)
 	} else {
-		// Step 4: check if the flavor belongs to local provider
-		var existingProviderId int32
-		var existingCpu int32
-		var existingMem, existingDisk float32
-
-		err = tx.QueryRowContext(ctx, `
-			SELECT provider_id, cpu, mem, disk FROM flavor WHERE flavor_id = $1
-		`, currentFlavorId.Int64).Scan(&existingProviderId, &existingCpu, &existingMem, &existingDisk)
+		// Step 4: a local flavor is the host itself, it follows what the
+		// host reports. A worker on a provider flavor keeps the catalog's.
+		res, err := tx.ExecContext(ctx, `
+			UPDATE flavor SET cpu = $1, mem = $2, disk = $3,
+			       gpu_count = COALESCE($4::int, gpu_count), has_gpu = COALESCE($4::int, gpu_count) > 0
+			WHERE flavor_id = $5 AND provider_id = $6
+			  AND (cpu, mem, disk, gpu_count) IS DISTINCT FROM ($1, $2, $3, COALESCE($4::int, gpu_count))
+		`, req.Cpu, req.Mem, req.Disk, nullInt32(req.GpuCount), currentFlavorId.Int64, providerId)
 		if err != nil {
-			return &taskqueuepb.Ack{Success: false}, fmt.Errorf("failed to fetch existing flavor: %w", err)
+			return &taskqueuepb.Ack{Success: false}, fmt.Errorf("failed to update local flavor: %w", err)
 		}
-
-		if existingProviderId != providerId {
-			log.Printf("⚠️ Worker %s has non-local flavor %d, skipping update", req.WorkerId, currentFlavorId.Int64)
-			// Optional: compare and log mismatch
-		} else if existingCpu != req.Cpu || existingMem != req.Mem || existingDisk != req.Disk {
-			_, err = tx.ExecContext(ctx, `
-				UPDATE flavor SET cpu = $1, mem = $2, disk = $3 WHERE flavor_id = $4
-			`, req.Cpu, req.Mem, req.Disk, currentFlavorId.Int64)
-			if err != nil {
-				return &taskqueuepb.Ack{Success: false}, fmt.Errorf("failed to update local flavor: %w", err)
-			}
+		if n, _ := res.RowsAffected(); n > 0 {
 			log.Printf("🔄 Updated local flavor %d for worker %s", currentFlavorId.Int64, req.WorkerId)
 		}
 	}

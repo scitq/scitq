@@ -332,7 +332,7 @@ export async function resetWorkerCounters(
  */
 export async function getFlavors(): Promise<taskqueue.Flavor[]> {
   try {
-    const flavorUnary = await client.listFlavors({ limit: 1000, filter: `` }, await callOptionsUserToken());
+    const flavorUnary = await client.listFlavors({ limit: 0, filter: `` }, await callOptionsUserToken());
     return flavorUnary.response?.flavors || [];
   } catch (error) {
     console.error("Error while retrieving flavors:", error);
@@ -363,17 +363,12 @@ export async function newWorker(
 ): Promise<{ workerId: any; workerName: string }[]> {
   try {
     const listReq: taskqueue.ListFlavorsRequest = {
-      limit: 1000,
-      filter: ""
+      limit: 1,
+      filter: `flavor=${flavor}:region=${region}:provider=${provider}`
     };
 
     const flavorsListResponse = await client.listFlavors(listReq, await callOptionsUserToken());
-    const flavorList = flavorsListResponse.response;
-    const selectedFlavor = flavorList.flavors.find(f =>
-      f.flavorName === flavor &&
-      f.region === region &&
-      f.provider === provider
-    );
+    const selectedFlavor = flavorsListResponse.response.flavors[0];
 
     if (!selectedFlavor) {
       throw new Error(`Flavor not found for: ${flavor} / ${region} / ${provider}`);
