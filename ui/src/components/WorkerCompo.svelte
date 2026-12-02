@@ -7,6 +7,7 @@
   import { wsClient } from '../lib/wsClient';
   import { Edit, PauseCircle, PlayCircle, Trash, RefreshCw, Eraser, BarChart, FileDigit, ChevronDown, ChevronUp, Star, ArrowUpCircle } from 'lucide-svelte';
   import LineChart from './LineChart.svelte';
+  import { eventClassIcon } from '../lib/eventClassIcons';
   import '../styles/worker.css';
   import { WorkerStats } from '../../gen/taskqueue';
 
@@ -1734,10 +1735,11 @@ function displayTasksCount(workerId: number, ...statuses: string[]): string {
           <p class="worker-events-empty">{eventsLevel === 'W' ? 'No warnings' : eventsLevel === 'E' ? 'No errors' : 'No events'} recorded for this worker.</p>
         {:else}
           {#each workerEvents as ev}
+            {@const ClassIcon = eventClassIcon(ev.eventClass)}
             <div class="worker-events-row worker-events-level-{ev.level}">
               <span class="worker-events-time">{ev.createdAt}</span>
               <span class="worker-events-lvl">{ev.level}</span>
-              <span class="worker-events-class">{ev.eventClass}</span>
+              <span class="worker-events-class" title={ev.eventClass}><ClassIcon size={14} /></span>
               <span class="worker-events-msg">{ev.message}</span>
             </div>
           {/each}

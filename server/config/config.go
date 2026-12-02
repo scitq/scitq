@@ -179,6 +179,9 @@ type Config struct {
 		// WorkerRetention is the number of days to retain soft-deleted workers before pruning.
 		WorkerRetention int `yaml:"worker_retention" default:"30"`
 
+		// LogKeepDays is the number of days worker events and finished jobs (succeeded, failed or cancelled, with their log) are kept; a daily sweep deletes older ones. 0 keeps them forever.
+		LogKeepDays int `yaml:"log_keep_days" default:"30"`
+
 		// ModulesRoot is the directory where YAML module files are stored as
 		// the canonical source of truth. Each module row in the `module`
 		// table points at `{ModulesRoot}/<path>/<version>.yaml`. Admins can

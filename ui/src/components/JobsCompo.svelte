@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Trash, RefreshCw } from 'lucide-svelte';
+  import { Trash, RefreshCw, ScrollText } from 'lucide-svelte';
   import { getJobStatusClass, getJobStatusText, delJob, retryJob } from '../lib/api';
   import type { Job } from '../proto/taskqueue_pb';
   import "../styles/worker.css";
@@ -16,6 +16,11 @@
   let { jobs = $bindable([]) }: Props = $props();
 
   let deleting = $state(new Set<number>());
+
+  // The job whose log is open; the panel reads the row, so live updates
+  // to the log show while it is open.
+  let logJobId: number | null = $state(null);
+  let logJob = $derived(jobs.find(j => j.jobId === logJobId));
 
   const MAX_DELETE_CONCURRENCY = 3;
   let deleteQueue: number[] = [];
@@ -122,6 +127,16 @@
             </td>
             <td>{new Date(job.modifiedAt).toLocaleString()}</td>
             <td class="workerCompo-actions">
+              {#if job.log}
+                <button
+                  class="btn-action"
+                  data-testid={`log-button-${job.jobId}`}
+                  onclick={() => (logJobId = job.jobId)}
+                  title="Job log"
+                >
+                  <ScrollText />
+                </button>
+              {/if}
               {#if job.status === 'F'}
                 <button
                   class="btn-action"
@@ -150,4 +165,19 @@
   </div>
 {:else}
   <p class="workerCompo-empty-state">No jobs currently running.</p>
+{/if}
+
+{#if logJob}
+  <div class="worker-events-overlay" onclick={() => (logJobId = null)} role="presentation">
+    <div class="worker-events-panel" onclick={(e) => e.stopPropagation()}
+         onkeydown={(e) => { if (e.key === 'Escape') logJobId = null; }}
+         role="dialog" aria-modal="true" tabindex="-1">
+      <div class="worker-events-header">
+        <span>Job {logJob.jobId} — <strong>{logJob.workerName || logJob.workerId}</strong>
+          {#if logJob.flavorInfo}<small> ({logJob.flavorInfo})</small>{/if}</span>
+        <button type="button" class="worker-events-close" onclick={() => (logJobId = null)} title="Close">✕</button>
+      </div>
+      <pre class="jobCompo-log" data-testid="job-log">{logJob.log}</pre>
+    </div>
+  </div>
 {/if}

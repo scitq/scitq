@@ -79,6 +79,8 @@ func (s *taskQueueServer) processJobWithTimeout(ctx context.Context, job Job) {
 	if err := s.updateJobStatus(job.JobID, "R"); err != nil {
 		log.Printf("⚠️ Failed to update job status to running: %v", err)
 	}
+	s.appendJobLog(job.JobID, "attempt started: %s %s on %s/%s (%d retries left)",
+		jobActionName(job.Action), job.WorkerName, job.ProviderName, job.Region, job.Retry)
 
 	// Create a context with a timeout
 	ctx, cancel := context.WithTimeout(ctx, job.Timeout)
@@ -101,6 +103,7 @@ func (s *taskQueueServer) processJobWithTimeout(ctx context.Context, job Job) {
 			}
 		} else {
 			log.Printf("⚠️ Job %d timed out", job.JobID)
+			s.appendJobLog(job.JobID, "attempt timed out after %s", job.Timeout)
 			s.failJob(job.JobID, ctx.Err())
 			if job.Retry > 0 {
 				job.Retry--
@@ -111,6 +114,7 @@ func (s *taskQueueServer) processJobWithTimeout(ctx context.Context, job Job) {
 		if err != nil {
 			log.Printf("⚠️ Failed to process job %d: %v", job.JobID, err)
 			class := classifyProviderError(err)
+			s.appendJobLog(job.JobID, "attempt failed [%s]: %v", class, err)
 
 			// Sentinel errors with side-effects (quota / blacklist
 			// learning) are handled first; they're always non-retryable.
@@ -152,6 +156,7 @@ func (s *taskQueueServer) processJobWithTimeout(ctx context.Context, job Job) {
 				s.failJobWithClass(job.JobID, class, err)
 			}
 		} else {
+			s.appendJobLog(job.JobID, "succeeded")
 			if err := s.updateJobStatus(job.JobID, "S"); err != nil {
 				log.Printf("⚠️ Failed to update job status to success: %v", err)
 			} else {
@@ -159,6 +164,18 @@ func (s *taskQueueServer) processJobWithTimeout(ctx context.Context, job Job) {
 			}
 		}
 	}
+}
+
+func jobActionName(action rune) string {
+	switch action {
+	case 'C':
+		return "create"
+	case 'D':
+		return "delete"
+	case 'R':
+		return "restart"
+	}
+	return string(action)
 }
 
 // failJob is the convenience form for cases where we don't yet know
@@ -351,6 +368,9 @@ func (s *taskQueueServer) processJob(job Job) error {
 			SwapProportion:   job.SwapProportion,
 			ExtraStorageGB:   job.ExtraStorageGB,
 			ExtraStorageType: job.ExtraStorageType,
+			Log: func(format string, args ...any) {
+				s.appendJobLog(job.JobID, format, args...)
+			},
 		})
 		if err != nil {
 			return fmt.Errorf("failed to create worker %s: %w", job.WorkerName, err)
@@ -429,6 +449,29 @@ func (s *taskQueueServer) processJob(job Job) error {
 		return fmt.Errorf("unknown action: %c", job.Action)
 	}
 	return nil
+}
+
+// jobLogAppend is the SQL expression that appends the text parameter $n to
+// job.log as a new timestamped line.
+func jobLogAppend(n int) string {
+	return `COALESCE(log, '') || CASE WHEN COALESCE(log, '') = '' THEN '' ELSE E'\n' END ||
+	        TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || ' ' || $` + itoa(n)
+}
+
+// appendJobLog adds a timestamped line to the job's log and sends the log
+// to the UI.
+func (s *taskQueueServer) appendJobLog(jobID int32, format string, args ...any) {
+	var full string
+	if err := s.db.QueryRow(`UPDATE job SET log = `+jobLogAppend(2)+`, modified_at = NOW() WHERE job_id = $1 RETURNING log`,
+		jobID, fmt.Sprintf(format, args...)).Scan(&full); err != nil {
+		log.Printf("⚠️ Failed to append to the log of job %d: %v", jobID, err)
+		return
+	}
+	ws.EmitWS("job", jobID, "updated", struct {
+		JobId      int32     `json:"jobId"`
+		Log        string    `json:"log"`
+		ModifiedAt time.Time `json:"modifiedAt"`
+	}{JobId: jobID, Log: full, ModifiedAt: time.Now()})
 }
 
 // updateJobStatus updates the job status in the database.

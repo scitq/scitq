@@ -42,6 +42,7 @@ func TestClassifyProviderError(t *testing.T) {
 		{"azure SkuNotAvailable", errors.New("SkuNotAvailable in this region"), ErrClassCapacity},
 		{"azure OverconstrainedAllocationRequest", errors.New("ERROR CODE: OverconstrainedAllocationRequest\nAllocation failed. VM(s) with the following constraints cannot be allocated"), ErrClassCapacity},
 		{"openstack out of stock", errors.New("Out of stock"), ErrClassCapacity},
+		{"nova no valid host", errors.New("failed to create worker w1: instance entered ERROR state: No valid host was found. There are not enough hosts available. (code 500)"), ErrClassCapacity},
 
 		// Transient.
 		{"i/o timeout", errors.New("dial tcp: i/o timeout"), ErrClassTransient},

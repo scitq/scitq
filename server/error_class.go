@@ -87,7 +87,8 @@ func classifyProviderError(err error) string {
 		strings.Contains(msg, "overconstrainedallocationrequest") ||
 		strings.Contains(msg, "skunotavailable") ||
 		strings.Contains(msg, "out of stock") ||
-		strings.Contains(msg, "no available capacity") {
+		strings.Contains(msg, "no available capacity") ||
+		strings.Contains(msg, "no valid host") {
 		return ErrClassCapacity
 	}
 

@@ -4718,9 +4718,7 @@ func (s *taskQueueServer) UpdateJob(ctx context.Context, req *pb.JobUpdate) (*pb
 
 	// Append log (timestamped)
 	if req.AppendLog != nil && strings.TrimSpace(*req.AppendLog) != "" {
-		sets = append(sets,
-			`log = COALESCE(log,'') || CASE WHEN log = '' THEN '' ELSE E'\n' END ||
-             TO_CHAR(NOW(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || ' ' || $`+itoa(i))
+		sets = append(sets, "log = "+jobLogAppend(i))
 		args = append(args, strings.TrimSpace(*req.AppendLog))
 		i++
 	}

@@ -374,6 +374,7 @@ func (p *Provider) Create(params providers.CreateParams) (providers.CreateResult
 	if err != nil {
 		return providers.CreateResult{}, err
 	}
+	params.Log("openstack: flavor %s (%s), image %q (%s), region %s", flavorName, flvID, imageRef, imgID, region)
 
 	// Resolve tenant network ID to plug NIC
 	var netID string
@@ -425,11 +426,19 @@ func (p *Provider) Create(params providers.CreateParams) (providers.CreateResult
 	if err != nil {
 		return providers.CreateResult{}, fmt.Errorf("create server: %w", err)
 	}
+	params.Log("openstack: server %s requested, waiting for ACTIVE", server.ID)
 
-	// Wait for ACTIVE
+	// Wait for ACTIVE. A server that does not get there is deleted: the
+	// retry creates a new one under the same name.
 	if err := waitForStatus(cc, server.ID, "ACTIVE", 600*time.Second); err != nil {
+		if derr := servers.Delete(cc, server.ID).ExtractErr(); derr != nil {
+			params.Log("openstack: could not delete server %s: %v", server.ID, derr)
+		} else {
+			params.Log("openstack: server %s deleted", server.ID)
+		}
 		return providers.CreateResult{}, err
 	}
+	params.Log("openstack: server %s ACTIVE", server.ID)
 
 	// Extra block storage: create the volume, wait for it to become
 	// available, then attach it to the instance. The cloud-init prelude
@@ -1017,7 +1026,8 @@ func waitForStatus(cc *gophercloud.ServiceClient, serverID, target string, timeo
 			return nil
 		}
 		if strings.EqualFold(s.Status, "ERROR") {
-			return fmt.Errorf("instance entered ERROR state")
+			// Nova's fault carries the reason, e.g. "No valid host was found".
+			return fmt.Errorf("instance entered ERROR state: %s (code %d)", s.Fault.Message, s.Fault.Code)
 		}
 		time.Sleep(3 * time.Second)
 	}

@@ -920,7 +920,7 @@
 }
 .worker-events-row {
   display: grid;
-  grid-template-columns: 168px 22px 96px 1fr;
+  grid-template-columns: 168px 22px 18px 1fr;
   gap: 8px;
   padding: 3px 4px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -928,7 +928,7 @@
 }
 .worker-events-time { opacity: 0.7; }
 .worker-events-lvl { font-weight: 700; text-align: center; }
-.worker-events-class { opacity: 0.85; }
+.worker-events-class { opacity: 0.85; align-self: center; display: flex; cursor: help; }
 .worker-events-msg { word-break: break-word; }
 .worker-events-level-E .worker-events-lvl,
 .worker-events-level-E .worker-events-msg { color: #f87171; }

@@ -120,3 +120,11 @@
     color: #9ca3af;
     border: 1px dashed #6b7280;
 }
+.jobCompo-log {
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+}

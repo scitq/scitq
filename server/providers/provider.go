@@ -47,6 +47,9 @@ type CreateParams struct {
 	SwapProportion   *float32
 	ExtraStorageGB   *int32
 	ExtraStorageType *string
+	// Log appends a line to the job's log: the steps of the creation and
+	// the provider's own account of a failure, shown next to the job.
+	Log func(format string, args ...any)
 }
 
 // CreateResult is the return shape of Provider.Create. IP is the public

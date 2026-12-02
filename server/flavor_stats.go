@@ -197,6 +197,25 @@ func pruneWorkers(db *sql.DB, retentionDays int) (int64, error) {
 	return result.RowsAffected()
 }
 
+// PruneLogs deletes the worker events and the finished jobs older than
+// keepDays. keepDays 0 keeps them forever.
+func PruneLogs(db *sql.DB, keepDays int) (events, jobs int64, err error) {
+	if keepDays <= 0 {
+		return 0, 0, nil
+	}
+	res, err := db.Exec(`DELETE FROM worker_event WHERE created_at < NOW() - make_interval(days => $1)`, keepDays)
+	if err != nil {
+		return 0, 0, fmt.Errorf("prune worker events: %w", err)
+	}
+	events, _ = res.RowsAffected()
+	res, err = db.Exec(`DELETE FROM job WHERE status IN ('S', 'F', 'X') AND modified_at < NOW() - make_interval(days => $1)`, keepDays)
+	if err != nil {
+		return events, 0, fmt.Errorf("prune jobs: %w", err)
+	}
+	jobs, _ = res.RowsAffected()
+	return events, jobs, nil
+}
+
 // startFlavorStatsJobs launches the periodic aggregation and prune goroutines.
 func (s *taskQueueServer) startFlavorStatsJobs() {
 	// Aggregation: hourly
@@ -225,12 +244,19 @@ func (s *taskQueueServer) startFlavorStatsJobs() {
 	go func() {
 		// Run once at startup after a short delay
 		time.Sleep(1 * time.Minute)
-		n, err := pruneWorkers(s.db, s.cfg.Scitq.WorkerRetention)
-		if err != nil {
-			log.Printf("⚠️ initial prune error: %v", err)
-		} else if n > 0 {
-			log.Printf("🧹 pruned %d old workers", n)
+		prune := func() {
+			if n, err := pruneWorkers(s.db, s.cfg.Scitq.WorkerRetention); err != nil {
+				log.Printf("⚠️ prune error: %v", err)
+			} else if n > 0 {
+				log.Printf("🧹 pruned %d old workers", n)
+			}
+			if events, jobs, err := PruneLogs(s.db, s.cfg.Scitq.LogKeepDays); err != nil {
+				log.Printf("⚠️ log prune error: %v", err)
+			} else if events+jobs > 0 {
+				log.Printf("🧹 pruned %d worker events and %d finished jobs older than %d days", events, jobs, s.cfg.Scitq.LogKeepDays)
+			}
 		}
+		prune()
 
 		ticker := time.NewTicker(24 * time.Hour)
 		defer ticker.Stop()
@@ -239,12 +265,7 @@ func (s *taskQueueServer) startFlavorStatsJobs() {
 			case <-s.ctx.Done():
 				return
 			case <-ticker.C:
-				n, err := pruneWorkers(s.db, s.cfg.Scitq.WorkerRetention)
-				if err != nil {
-					log.Printf("⚠️ prune error: %v", err)
-				} else if n > 0 {
-					log.Printf("🧹 pruned %d old workers", n)
-				}
+				prune()
 			}
 		}
 	}()

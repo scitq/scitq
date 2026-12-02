@@ -128,7 +128,7 @@ import { getJobs, delWorker, delJob } from '../lib/api';
 
   // Fields a job.updated event may carry; each present one replaces the
   // row's value, the others stay as they are.
-  const JOB_UPDATE_FIELDS = ['status', 'progression', 'errorClass', 'errorMessage', 'modifiedAt'];
+  const JOB_UPDATE_FIELDS = ['status', 'progression', 'errorClass', 'errorMessage', 'log', 'modifiedAt'];
 
   /**
    * Applies job events to the job list, its only source of truth: rows are
