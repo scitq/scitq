@@ -2219,7 +2219,9 @@ For all other tasks (no `skip_if_exists`), the reuse check runs first (DB lookup
 
 ### Same-workspace-root constraint
 
-Opportunistic reuse only fires when the cached output and the current task's output share the same `scheme://authority` (e.g. both on `s3://rnd/…`, or both on `azswed://rnd/…`). A `task_reuse` row whose `output_path` lives on a different cloud/region is ignored.
+Opportunistic reuse only fires when the cached output and the current task's output share the same `scheme://authority` (e.g. both on `s3://rnd/…`, or both on `azswed://rnd/…`). The reuse store keeps one entry per key and storage: a result computed by a run on OVH and again by a run on Azure is cached on both, and each later run reuses the copy on its own workspace storage. A result cached only on another storage is recomputed.
+
+When a task is a reuse hit, its output is the earlier run's folder. Each dependent task has its inputs pointed at that folder when it becomes pending, whichever way its prerequisites completed. A retry of a reuse hit writes to the current run's folder again, and its dependents follow.
 
 Reusing across regions silently turns intra-region reads into paid cross-region egress on every dependent task that consumes the redirected input. Co-locality is the only signal we have at assign time that the redirect is cheap, so it is required. If you genuinely want to consume a remote artefact, write an explicit import workflow that copies it into the current workspace — that makes the transfer cost visible and one-shot rather than amortised across every dependent.
 

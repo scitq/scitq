@@ -84,7 +84,8 @@ func (s *taskQueueServer) TransitionTask(ctx context.Context, tx *sql.Tx, req Tr
 
 // promoteTaskWtoP is the aggregator-aware version of the
 // `UPDATE task SET status = 'P' WHERE task_id = $1 AND status = 'W'`
-// pattern used at every "prerequisites cleared" site. Runs the UPDATE
+// pattern used at every "prerequisites cleared" site. Points the task's
+// inputs at its reuse-hit prerequisites' outputs, then runs the UPDATE
 // (with RETURNING to scrape workflow_id/step_id) and adjusts the
 // aggregator (Waiting--/Pending++). s.stats.Adjust auto-marks the
 // step dirty so the next snapshot flush ships the change.
@@ -114,9 +115,12 @@ func (s *taskQueueServer) promoteTaskWtoP(ctx context.Context, tx *sql.Tx, taskI
 	`
 	var wfID, stepID sql.NullInt32
 	var err error
+	// Inputs first: once P, the task may be assigned at any moment.
 	if tx != nil {
+		s.redirectReuseInputs(ctx, tx, taskID)
 		err = tx.QueryRowContext(ctx, q, taskID).Scan(&stepID, &wfID)
 	} else {
+		s.redirectReuseInputs(ctx, s.db, taskID)
 		err = s.db.QueryRowContext(ctx, q, taskID).Scan(&stepID, &wfID)
 	}
 	if err == sql.ErrNoRows {

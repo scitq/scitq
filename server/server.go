@@ -750,7 +750,7 @@ func (s *taskQueueServer) SubmitTask(ctx context.Context, req *pb.TaskRequest) (
 		}
 		if allDone {
 			// Fix inputs from reuse-hit prerequisites before promoting
-			s.redirectReuseInputs(tx, taskID)
+			s.redirectReuseInputs(ctx, tx, taskID)
 			// In-tx UPDATE directly rather than via promoteTaskWtoP:
 			// promoteTaskWtoP does its own Adjust (Waiting--/Pending++)
 			// on the assumption that Waiting was already billed by a
@@ -1442,6 +1442,8 @@ func (s *taskQueueServer) UpdateTaskStatus(ctx context.Context, req *pb.TaskStat
 				}
 
 				if allDone {
+					// Inputs first: once P, the task may be assigned.
+					s.redirectReuseInputs(ctx, s.db, int32(depTaskID))
 					// Promote to "P"
 					var stepID, workerID sql.NullInt32
 					var updated bool
@@ -1704,7 +1706,7 @@ func (s *taskQueueServer) UpdateTaskStatus(ctx context.Context, req *pb.TaskStat
 				// attempt because of a submit/reuse-check race window.
 				// Re-run the redirect now so retries always start with paths
 				// that match what the prerequisites actually published.
-				s.redirectReuseInputs(tx, int32(newID))
+				s.redirectReuseInputs(ctx, tx, int32(newID))
 			}
 
 			if txErr == nil {
@@ -1828,7 +1830,7 @@ func (s *taskQueueServer) UpdateTaskStatus(ctx context.Context, req *pb.TaskStat
 				_, err := s.db.ExecContext(ctx, `
 					INSERT INTO task_reuse (reuse_key, output_path, task_id, step_name, workflow_id)
 					VALUES ($1, $2, $3, $4, $5)
-					ON CONFLICT (reuse_key) DO UPDATE SET
+					ON CONFLICT (reuse_key, storage) DO UPDATE SET
 						output_path = EXCLUDED.output_path,
 						task_id = EXCLUDED.task_id,
 						step_name = EXCLUDED.step_name,
@@ -2007,7 +2009,7 @@ func (s *taskQueueServer) checkStaleReuse(ctx context.Context, failedTaskID int3
 
 		// Output is gone — invalidate reuse entry
 		log.Printf("♻️ stale reuse detected: task %d output missing at %s", c.taskID, c.output)
-		s.db.ExecContext(ctx, `DELETE FROM task_reuse WHERE reuse_key = $1`, c.reuseKey)
+		s.db.ExecContext(ctx, `DELETE FROM task_reuse WHERE reuse_key = $1 AND output_path = $2`, c.reuseKey, c.output)
 
 		// Reset prerequisite: S → P, restore original output. Aggregator
 		// bill: Succeeded-- / Pending++. Scrape step/workflow via
@@ -2039,6 +2041,10 @@ func (s *taskQueueServer) checkStaleReuse(ctx context.Context, failedTaskID int3
 			})
 		}
 		log.Printf("♻️ reset reuse-hit task %d to P (will run for real)", c.taskID)
+		// Its dependents were pointed at the stale folder when promoted.
+		if origOutput != "" {
+			repointDependents(ctx, s.db, c.taskID, c.output, origOutput)
+		}
 
 		// Reset the failed downstream task: F → W (wait for prerequisite
 		// to complete). Aggregator bill: Failed-- / Waiting++.
@@ -2196,7 +2202,9 @@ func (s *taskQueueServer) retryTaskInternal(ctx context.Context, req *pb.RetryTa
 				-- compile/grouped task). nil → COALESCE picks parent.
 				COALESCE($3::text[], t.input) AS input,
 				COALESCE($4::text[], t.resource) AS resource,
-				t.output, '{}', FALSE,
+				-- A reuse hit's output is the earlier run's folder; the
+				-- retry writes to this run's own.
+				COALESCE(t.reuse_original_output, t.output), '{}', FALSE,
 				COALESCE($2, (SELECT initial_retry FROM root)), t.is_final, t.uses_cache,
 				t.download_timeout, t.running_timeout, t.upload_timeout,
 				t.input_hash, t.task_id, 0, t.task_name, t.scitq_auth,
@@ -2340,6 +2348,17 @@ func (s *taskQueueServer) retryTaskInternal(ctx context.Context, req *pb.RetryTa
 		return nil, err
 	}
 
+	// Dependents of a retried reuse hit read the earlier run's folder; the
+	// clone writes to this run's.
+	var reusedOutput, ownOutput sql.NullString
+	if err := tx.QueryRowContext(ctx, `
+		SELECT output, reuse_original_output FROM task WHERE task_id = $1 AND reuse_hit
+	`, oldID).Scan(&reusedOutput, &ownOutput); err != nil && err != sql.ErrNoRows {
+		return nil, fmt.Errorf("failed to read reuse state of task %d: %w", oldID, err)
+	}
+	if reusedOutput.Valid && ownOutput.Valid {
+		repointDependents(ctx, tx, newID, reusedOutput.String, ownOutput.String)
+	}
 	_, err = tx.ExecContext(ctx, `
 		DELETE FROM task_dependencies
 		WHERE dependent_task_id = $1 OR prerequisite_task_id = $1
@@ -2384,6 +2403,10 @@ func (s *taskQueueServer) retryTaskInternal(ctx context.Context, req *pb.RetryTa
 	}
 	if demoted {
 		log.Printf("↩️  task %d demoted P→W after retry clone (unmet prerequisites)", newID)
+	} else {
+		// Promotion will not run for a clone that stays P: point its
+		// inputs (possibly an override list) at reused outputs now.
+		s.redirectReuseInputs(ctx, tx, newID)
 	}
 
 	if err := tx.Commit(); err != nil {

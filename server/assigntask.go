@@ -779,7 +779,6 @@ func (s *taskQueueServer) promoteWaitingTasks(tx *sql.Tx) {
 	}
 
 	for _, tid := range toPromote {
-		s.redirectReuseInputs(tx, tid)
 		s.promoteTaskWtoP(context.Background(), tx, tid)
 		log.Printf("✅ promoted task %d W→P (prerequisites resolved)", tid)
 	}
@@ -820,7 +819,9 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 	// from `publish`, not `output`.
 	//
 	// Same-workspace-root constraint: only accept a cached output whose
-	// scheme+authority matches the current task's output. Without this, a
+	// scheme+authority matches the current task's output. task_reuse keeps
+	// one entry per (key, storage) (migration 62), so a result cached on
+	// another storage does not hide the copy on this one. Without this, a
 	// reuse hit can silently redirect downstream inputs across cloud regions
 	// (e.g. azswed:// → s3://), turning a free intra-region read into a
 	// paid cross-region egress on every dependent task. The substring regex
@@ -835,14 +836,12 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 		SELECT t.task_id, t.reuse_key, t.step_id, tr.output_path, tr.task_id AS original_task_id
 		FROM task t
 		JOIN task_reuse tr ON t.reuse_key = tr.reuse_key
+		     AND tr.storage = COALESCE(substring(t.output FROM '^[^:]+://[^/]+'), '')
 		WHERE t.status = 'P'
 		  AND t.consume_reuse = true
 		  AND t.reuse_key IS NOT NULL
 		  AND t.skip_if_exists = false
 		  AND t.output IS NOT NULL
-		  AND tr.output_path IS NOT NULL
-		  AND COALESCE(substring(tr.output_path FROM '^[^:]+://[^/]+'), '')
-		      = COALESCE(substring(t.output FROM '^[^:]+://[^/]+'), '')
 	`)
 	if err != nil {
 		log.Printf("⚠️ reuse-check: failed to query: %v", err)
@@ -872,10 +871,6 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 
 	reused := map[int32]bool{}
 	for _, h := range hits {
-		// Save original output before overwriting
-		var originalOutput sql.NullString
-		tx.QueryRow(`SELECT output FROM task WHERE task_id = $1`, h.taskID).Scan(&originalOutput)
-
 		res, err := tx.Exec(`UPDATE task SET status = 'S', reuse_hit = true, reuse_original_output = output, output = $2 WHERE task_id = $1 AND status = 'P'`, h.taskID, h.outputPath)
 		if err != nil {
 			log.Printf("⚠️ reuse-check: failed to update task %d: %v", h.taskID, err)
@@ -903,29 +898,6 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 					WorkflowID: wfID,
 					StepID:     h.stepID.Int32,
 				})
-			}
-		}
-
-		// Redirect dependent tasks' inputs: replace old output prefix with reused output prefix
-		if originalOutput.Valid && originalOutput.String != h.outputPath {
-			oldPrefix := strings.TrimSuffix(originalOutput.String, "/")
-			newPrefix := strings.TrimSuffix(h.outputPath, "/")
-			res, redirectErr := tx.Exec(`
-				UPDATE task SET input = array(
-					SELECT REPLACE(elem, $2, $3)
-					FROM unnest(input) AS elem
-				)
-				FROM task_dependencies d
-				WHERE d.prerequisite_task_id = $1
-				  AND task.task_id = d.dependent_task_id
-				  AND task.status IN ('W','P')
-				  AND EXISTS (SELECT 1 FROM unnest(task.input) e WHERE e LIKE $2 || '%')
-			`, h.taskID, oldPrefix, newPrefix)
-			if redirectErr != nil {
-				log.Printf("⚠️ reuse: input redirect failed for task %d: %v", h.taskID, redirectErr)
-			} else {
-				n, _ := res.RowsAffected()
-				log.Printf("♻️ reuse: redirected %d dependent inputs: %s → %s", n, oldPrefix, newPrefix)
 			}
 		}
 
@@ -968,8 +940,6 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 					)
 				`, depID).Scan(&allDone)
 				if allDone {
-					// Before promoting, fix inputs from reuse-hit prerequisites
-					s.redirectReuseInputs(tx, depID)
 					s.promoteTaskWtoP(context.Background(), tx, depID)
 					log.Printf("♻️ reuse: promoted task %d to P (dependencies resolved)", depID)
 				}
@@ -980,69 +950,85 @@ func (s *taskQueueServer) reuseCheckTasks(tx *sql.Tx) []reuseHitEvent {
 	return events
 }
 
-// redirectReuseInputs fixes input paths of a dependent task when its prerequisites
-// are reuse hits with changed output paths. Called at W→P promotion time,
-// when all tasks exist in the DB.
-//
-// Implementation note: lib/pq does not allow another statement on the same
-// connection while a result set is still being iterated — running tx.Exec
-// inside `for rows.Next()` silently no-ops or aborts the tx for any prereq
-// past the first. Symptom (observed): a dependent with multiple reuse-hit
-// prereqs (e.g. `compile` with fastp.Nr10, fastp.Nr11, biomscope.Nr10, …)
-// got at most ONE input redirected, the rest stayed pointing at the
-// non-cached workspace, and the task ran with stale paths.
-//
-// Fix: drain rows into a slice first, close the cursor, then issue UPDATEs.
-func (s *taskQueueServer) redirectReuseInputs(tx *sql.Tx, depTaskID int32) {
-	type redirect struct{ oldPrefix, newPrefix string }
-	var redirects []redirect
-	rows, err := tx.Query(`
-		SELECT t.reuse_original_output, t.output
-		FROM task_dependencies d
-		JOIN task t ON d.prerequisite_task_id = t.task_id
-		WHERE d.dependent_task_id = $1
-		  AND t.reuse_hit = true
-		  AND t.reuse_original_output IS NOT NULL
-		  AND t.reuse_original_output <> t.output
-	`, depTaskID)
+// querier is what the redirect helpers need, and both *sql.Tx and *sql.DB
+// provide it.
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// rewriteInputs points a task's inputs that lie in the folder oldDir at the
+// same files under newDir. It matches whole path segments: oldDir itself or
+// oldDir followed by '/', so the folder of sample S1 never captures the
+// inputs of S10.
+func rewriteInputs(ctx context.Context, q querier, taskID int32, oldDir, newDir string) error {
+	oldDir = strings.TrimSuffix(oldDir, "/")
+	newDir = strings.TrimSuffix(newDir, "/")
+	if oldDir == newDir {
+		return nil
+	}
+	res, err := q.ExecContext(ctx, `
+		UPDATE task SET input = array(
+			SELECT CASE WHEN e = $1 OR left(e, length($1) + 1) = $1 || '/'
+			            THEN $2 || substr(e, length($1) + 1)
+			            ELSE e END
+			FROM unnest(input) WITH ORDINALITY AS u(e, ord)
+			ORDER BY ord
+		)
+		WHERE task_id = $3
+		  AND EXISTS (SELECT 1 FROM unnest(input) e WHERE e = $1 OR left(e, length($1) + 1) = $1 || '/')
+	`, oldDir, newDir, taskID)
 	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		log.Printf("♻️ reuse: redirected task %d inputs: %s → %s", taskID, oldDir, newDir)
+	}
+	return nil
+}
+
+// repointDependents moves the inputs of a task's dependents that have yet to
+// run (W, P) or may be retried (F) from oldDir to newDir: the task's output
+// folder changed after they were pointed at it (stale reuse reset, retry of a
+// reuse hit).
+func repointDependents(ctx context.Context, q querier, taskID int32, oldDir, newDir string) {
+	rows, err := q.QueryContext(ctx, `
+		SELECT d.dependent_task_id
+		FROM task_dependencies d
+		JOIN task t ON t.task_id = d.dependent_task_id
+		WHERE d.prerequisite_task_id = $1
+		  AND t.status IN ('W', 'P', 'F')
+	`, taskID)
+	if err != nil {
+		log.Printf("⚠️ reuse: cannot list dependents of task %d: %v", taskID, err)
 		return
 	}
+	var deps []int32
 	for rows.Next() {
-		var origOutput, newOutput string
-		if rows.Scan(&origOutput, &newOutput) != nil {
-			continue
+		var id int32
+		if rows.Scan(&id) == nil {
+			deps = append(deps, id)
 		}
-		redirects = append(redirects, redirect{
-			oldPrefix: strings.TrimSuffix(origOutput, "/"),
-			newPrefix: strings.TrimSuffix(newOutput, "/"),
-		})
 	}
 	rows.Close()
-
-	for _, r := range redirects {
-		res, err := tx.Exec(`
-			UPDATE task SET input = array(
-				SELECT REPLACE(elem, $1, $2)
-				FROM unnest(input) AS elem
-			)
-			WHERE task_id = $3
-			  AND EXISTS (SELECT 1 FROM unnest(input) e WHERE e LIKE $1 || '%')
-		`, r.oldPrefix, r.newPrefix, depTaskID)
-		if err != nil {
-			log.Printf("⚠️ reuse: input redirect failed for dependent task %d: %v", depTaskID, err)
-		} else if n, _ := res.RowsAffected(); n > 0 {
-			log.Printf("♻️ reuse: redirected task %d inputs: %s → %s", depTaskID, r.oldPrefix, r.newPrefix)
+	for _, id := range deps {
+		if err := rewriteInputs(ctx, q, id, oldDir, newDir); err != nil {
+			log.Printf("⚠️ reuse: input repoint failed for task %d: %v", id, err)
 		}
 	}
 }
 
-// redirectReuseInputsDB is like redirectReuseInputs but uses s.db directly (no transaction).
-// Same drain-then-exec pattern as the tx variant — see its comment for why.
-func (s *taskQueueServer) redirectReuseInputsDB(ctx context.Context, depTaskID int32) {
-	type redirect struct{ oldPrefix, newPrefix string }
+// redirectReuseInputs points a dependent task's inputs at the outputs its
+// reuse-hit prerequisites actually hold. promoteTaskWtoP runs it at every
+// W→P promotion, so a dependent always starts with these paths however the
+// prerequisites completed (reuse hit before or after the dependent was
+// submitted, real execution, skip-if-exists). Rows are drained before the
+// UPDATEs: lib/pq allows no other statement on a tx connection while a result
+// set is open.
+func (s *taskQueueServer) redirectReuseInputs(ctx context.Context, q querier, depTaskID int32) {
+	type redirect struct{ oldDir, newDir string }
 	var redirects []redirect
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := q.QueryContext(ctx, `
 		SELECT t.reuse_original_output, t.output
 		FROM task_dependencies d
 		JOIN task t ON d.prerequisite_task_id = t.task_id
@@ -1052,33 +1038,20 @@ func (s *taskQueueServer) redirectReuseInputsDB(ctx context.Context, depTaskID i
 		  AND t.reuse_original_output <> t.output
 	`, depTaskID)
 	if err != nil {
+		log.Printf("⚠️ reuse: cannot list reuse-hit prerequisites of task %d: %v", depTaskID, err)
 		return
 	}
 	for rows.Next() {
-		var origOutput, newOutput string
-		if rows.Scan(&origOutput, &newOutput) != nil {
-			continue
+		var r redirect
+		if rows.Scan(&r.oldDir, &r.newDir) == nil {
+			redirects = append(redirects, r)
 		}
-		redirects = append(redirects, redirect{
-			oldPrefix: strings.TrimSuffix(origOutput, "/"),
-			newPrefix: strings.TrimSuffix(newOutput, "/"),
-		})
 	}
 	rows.Close()
 
 	for _, r := range redirects {
-		res, err := s.db.ExecContext(ctx, `
-			UPDATE task SET input = array(
-				SELECT REPLACE(elem, $1, $2)
-				FROM unnest(input) AS elem
-			)
-			WHERE task_id = $3
-			  AND EXISTS (SELECT 1 FROM unnest(input) e WHERE e LIKE $1 || '%')
-		`, r.oldPrefix, r.newPrefix, depTaskID)
-		if err != nil {
+		if err := rewriteInputs(ctx, q, depTaskID, r.oldDir, r.newDir); err != nil {
 			log.Printf("⚠️ reuse: input redirect failed for dependent task %d: %v", depTaskID, err)
-		} else if n, _ := res.RowsAffected(); n > 0 {
-			log.Printf("♻️ reuse: redirected task %d inputs: %s → %s", depTaskID, r.oldPrefix, r.newPrefix)
 		}
 	}
 }

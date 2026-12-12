@@ -122,12 +122,15 @@ A reuse-eligible task gets a **hit** if its reuse key exists in the store with a
 
 ```sql
 CREATE TABLE task_reuse (
-    reuse_key    CHAR(64) PRIMARY KEY,   -- SHA-256 hex
+    reuse_key    CHAR(64) NOT NULL,       -- SHA-256 hex
     output_path  TEXT NOT NULL,           -- URI of reusable output (publish or output path)
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     task_id      INT NOT NULL,           -- the task that produced this entry
     step_name    TEXT,                    -- for display/debugging
-    workflow_id  INT                      -- for provenance
+    workflow_id  INT,                     -- for provenance
+    storage      TEXT GENERATED ALWAYS AS
+                 (COALESCE(substring(output_path FROM '^[^:]+://[^/]+'), '')) STORED,
+    PRIMARY KEY (reuse_key, storage)      -- one entry per storage (migration 62)
 );
 
 CREATE INDEX idx_task_reuse_created ON task_reuse (created_at);
@@ -168,10 +171,10 @@ When `opportunistic=True`:
 
 When a task with a `reuse_key` reaches the pending state and is about to be assigned:
 
-1. Look up `reuse_key` in `task_reuse`.
+1. Look up (`reuse_key`, storage of the task's output) in `task_reuse`.
 2. **Hit**:
-   - Update task: `status = 'S'`, `output = cached_output_path`.
-   - Promote dependent tasks as usual.
+   - Update task: `status = 'S'`, `output = cached_output_path`, `reuse_original_output` = the task's own output.
+   - Promote dependent tasks as usual. Every W→P promotion (`promoteTaskWtoP`, the UpdateTaskStatus push, submit with all prerequisites done, a retry clone left in P) rewrites the dependent's inputs from each reuse-hit prerequisite's `reuse_original_output` to its `output`, matching whole path segments (`dir` or `dir/…`).
    - Log: `"♻️ reuse hit for task {id}, reusing output from task {original_id}"`.
 3. **Miss**: proceed with normal worker assignment.
 
@@ -184,14 +187,14 @@ When a task with a `reuse_key` completes successfully (status S, not from a reus
    ```sql
    INSERT INTO task_reuse (reuse_key, output_path, task_id, step_name, workflow_id)
    VALUES ($1, $2, $3, $4, $5)
-   ON CONFLICT (reuse_key) DO UPDATE SET
+   ON CONFLICT (reuse_key, storage) DO UPDATE SET
        output_path = EXCLUDED.output_path,
        task_id = EXCLUDED.task_id,
        step_name = EXCLUDED.step_name,
        workflow_id = EXCLUDED.workflow_id,
        created_at = now()
    ```
-   Latest writer wins — the most recent output is the freshest and least likely to be stale (important for lazy verification: if an old entry's output is deleted, the next successful run overwrites it with a valid path).
+   Latest writer on each storage wins — the most recent output is the freshest and least likely to be stale (important for lazy verification: if an old entry's output is deleted, the next successful run overwrites it with a valid path).
 
 ### DSL integration
 
