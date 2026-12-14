@@ -787,7 +787,7 @@ def _build_iterations(iterate_def, params, workflow_vars: Optional[Dict] = None)
             # templates that set `match` at the top to apply it to the
             # uri branch only — see skani-search.yaml `data_source=list`.
             if 'match' not in resolved and 'match' in iterate_def:
-                if resolved.get('source') in FILE_GROUP_SOURCES:
+                if str(resolved.get('source', '')).partition('@')[0] in FILE_GROUP_SOURCES:
                     resolved['match'] = iterate_def['match']
             return _build_iterations(resolved, params, workflow_vars=workflow_vars)
 
@@ -967,6 +967,18 @@ ITERATOR_SCHEMAS: Dict[str, set] = {
     'tsv':   {'name', 'source', 'uri', 'content', 'key', 'sep', 'product'},
 }
 FILE_GROUP_SOURCES = {'uri', 'ena', 'sra'}
+# Archive sources list runs from the other archive when theirs fails;
+# `<source>@strict` keeps to the named archive.
+ARCHIVE_SOURCES = {'ena', 'sra'}
+
+
+def _split_source(source: str) -> Tuple[str, bool]:
+    """'ena@strict' -> ('ena', True); 'ena' -> ('ena', False)."""
+    base, _, option = str(source).partition('@')
+    if option and not (option == 'strict' and base in ARCHIVE_SOURCES):
+        raise ValueError(f"Unknown iterator source: {source!r} "
+                         f"(only {sorted(ARCHIVE_SOURCES)} accept '@strict')")
+    return base, bool(option)
 # Internal markers added by the runner that are valid on any iterator.
 ITERATOR_INTERNAL_KEYS = {'_is_first_step'}
 
@@ -1025,7 +1037,8 @@ def _build_single_iterator(iter_def: dict, params, workflow_vars: Optional[Dict]
     `fastq_pair_filtering: "{PAIRED|not}"` can reference them.
     """
     name = iter_def['name']
-    source = iter_def.get('source', 'list')
+    source, strict = _split_source(iter_def.get('source', 'list'))
+    iter_def = {**iter_def, 'source': source}
     uname = name.upper()
 
     # Extract named file groups (v2: fastqs: "*.f*q.gz", csvs: "*.csv", etc.)
@@ -1054,7 +1067,8 @@ def _build_single_iterator(iter_def: dict, params, workflow_vars: Optional[Dict]
         )
 
     if source in ('uri', 'ena', 'sra'):
-        samples = _discover_samples(iter_def, params, named_groups=named_groups, workflow_vars=workflow_vars)
+        samples = _discover_samples(iter_def, params, named_groups=named_groups,
+                                    workflow_vars=workflow_vars, strict=strict)
         # Apply match: filter (sample name pattern)
         match_pattern = iter_def.get('match')
         if match_pattern:
@@ -1308,8 +1322,10 @@ def _build_single_iterator(iter_def: dict, params, workflow_vars: Optional[Dict]
 
 
 def _discover_samples(iter_def: dict, params, named_groups: Optional[Dict[str, str]] = None,
-                      workflow_vars: Optional[Dict] = None) -> list:
+                      workflow_vars: Optional[Dict] = None, strict: bool = False) -> list:
     """Discover samples from URI/ENA/SRA.
+    strict: list ENA/SRA runs from the named archive only (no fallback
+    to the other one).
     named_groups: v2 named file groups (e.g. {'fastqs': '*.f*q.gz'}).
     workflow_vars: workflow-level vars resolved before iterations were
     built — passed through so iter-level expressions like
@@ -1394,7 +1410,7 @@ def _discover_samples(iter_def: dict, params, named_groups: Optional[Dict[str, s
         samples = ENA(
             identifier=identifier, group_by=group_by, filter=sf, layout=biology_layout,
             use_ftp=(download_method == 'ena-ftp'),
-            use_aspera=(download_method == 'ena-aspera'),
+            use_aspera=(download_method == 'ena-aspera'), strict=strict,
         )
         for sample in samples:
             if named_groups:
@@ -1403,14 +1419,18 @@ def _discover_samples(iter_def: dict, params, named_groups: Optional[Dict[str, s
                 sample.file_groups = {'fastqs': sample.fastqs, 'files': sample.fastqs}
         return samples
     elif source == 'sra':
-        from scitq2.biology import SRA
+        from scitq2.biology import SRA, SampleFilter, S
         identifier = _resolve_refs(iter_def.get('identifier', ''), params)
         group_by = iter_def.get('group_by', 'sample_accession')
-        # v2: where: for SRA too
+        filter_def = iter_def.get('where') or iter_def.get('filter', {})
+        sf = None
+        if filter_def and isinstance(filter_def, dict):
+            conditions = [getattr(S, k) == v for k, v in filter_def.items()]
+            sf = SampleFilter(*conditions) if conditions else None
         sra_method = download_method if download_method in ('sra-tools', 'sra-aws') else 'sra-aws'
         samples = SRA(
-            identifier=identifier, group_by=group_by, layout=biology_layout,
-            download_method=sra_method,
+            identifier=identifier, group_by=group_by, filter=sf, layout=biology_layout,
+            download_method=sra_method, strict=strict,
         )
         for sample in samples:
             if named_groups:

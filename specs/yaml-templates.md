@@ -217,6 +217,8 @@ iterate:
   group_by: sample_accession
 ```
 
+`ena` and `sra` list runs from the other archive when theirs errors or lists no run (one retry first); `ena@strict` / `sra@strict` keep to the named archive. The SRA listing uses NCBI E-utilities (`esearch` + `efetch rettype=runinfo`) over HTTP, mapped to ENA field names (`BioSample` → `sample_accession`, `Sample` → `secondary_sample_accession`, `BioProject` → `study_accession`, `SampleName` → `sample_alias`).
+
 ```yaml
 # Range — defines ${SEED}
 iterate:

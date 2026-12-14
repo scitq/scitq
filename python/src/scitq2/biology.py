@@ -1,7 +1,9 @@
-import csv
 import json
-import subprocess
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from typing import Any, Dict, Iterator, List, Optional, Iterable, Literal
 import re
 from .uri import URI, URIObject
@@ -269,95 +271,152 @@ def _group_samples(data: List[Dict[str, Any]], group_by: str, download_method: s
             samples.append(sample)
     return samples
 
-def ENA(identifier: str, group_by: str, filter: Optional[SampleFilter] = None, use_ftp: bool = False, use_aspera: bool = False, layout: str=AUTO) -> List[Sample]:
+ENA_FIELDS = (
+    "run_accession,first_public,last_updated,read_count,base_count,nominal_length,"
+    "fastq_bytes,experiment_accession,library_name,library_strategy,library_selection,"
+    "library_source,library_layout,instrument_platform,instrument_model,"
+    "study_accession,sample_accession,tax_id,scientific_name,sample_alias,secondary_sample_accession"
+)
+EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+HTTP_TIMEOUT = 120
+RETRY_DELAY = 5
+SRA_PAGE = 5000
+
+
+def _http_get(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as response:
+        return response.read()
+
+
+def _ena_records(identifier: str) -> List[Dict[str, Any]]:
+    """Runs of `identifier` from the ENA portal, with ENA field names."""
+    url = (
+        "https://www.ebi.ac.uk/ena/portal/api/filereport"
+        f"?accession={urllib.parse.quote(identifier)}&result=read_run&format=json&fields={ENA_FIELDS}"
+    )
+    try:
+        body = _http_get(url)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise ValueError(f"Identifier '{identifier}' not found in ENA")
+        detail = e.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"ENA request {url} failed with status {e.code}: {e.reason} {detail}") from e
+    return json.loads(body) if body.strip() else []
+
+
+def _sra_records(identifier: str) -> List[Dict[str, Any]]:
+    """Runs of `identifier` from NCBI SRA (E-utilities runinfo), mapped to
+    ENA field names so that both listings yield the same samples."""
+    q = urllib.parse.quote(identifier)
+    search = ET.fromstring(_http_get(f"{EUTILS}/esearch.fcgi?db=sra&term={q}&usehistory=y&retmax=0&tool=scitq"))
+    count = int(search.findtext("Count") or 0)
+    webenv, query_key = search.findtext("WebEnv"), search.findtext("QueryKey")
+    rows: List[Dict[str, str]] = []
+    for start in range(0, count, SRA_PAGE):
+        page = ET.fromstring(_http_get(
+            f"{EUTILS}/efetch.fcgi?db=sra&query_key={query_key}&WebEnv={webenv}"
+            f"&rettype=runinfo&retstart={start}&retmax={SRA_PAGE}&tool=scitq"))
+        rows.extend({c.tag: (c.text or "") for c in row} for row in page.iter("Row"))
+    if len(rows) != count:
+        raise RuntimeError(f"SRA listing of '{identifier}' returned {len(rows)} runs, expected {count}")
+
+    # esearch is a full-text search: keep only runs the identifier designates.
+    wanted = {i.strip() for i in identifier.split(",")}
+    keys = ("Run", "Experiment", "Sample", "BioSample", "SRAStudy", "BioProject", "Submission", "TaxID")
+    return [{
+        "run_accession": r["Run"],
+        "experiment_accession": r["Experiment"],
+        "sample_accession": r["BioSample"],
+        "secondary_sample_accession": r["Sample"],
+        "study_accession": r["BioProject"],
+        "library_name": r["LibraryName"],
+        "library_strategy": r["LibraryStrategy"],
+        "library_source": r["LibrarySource"],
+        "library_selection": r["LibrarySelection"],
+        "library_layout": r["LibraryLayout"],
+        "nominal_length": "" if r.get("InsertSize", "0") == "0" else r["InsertSize"],
+        "instrument_platform": r["Platform"],
+        "instrument_model": r["Model"],
+        "scientific_name": r["ScientificName"],
+        "tax_id": r["TaxID"],
+        "sample_alias": r["SampleName"],
+        "base_count": r["bases"],
+        "read_count": r["spots"],
+        "fastq_bytes": int(try_float(r.get("size_MB", "")) * 1_000_000),
+        "first_public": r["ReleaseDate"][:10],
+        "last_updated": r["LoadDate"][:10],
+    } for r in rows if wanted & {r.get(k) for k in keys}]
+
+
+_LISTINGS = {"ena": _ena_records, "sra": _sra_records}
+
+
+def _fetch(source: str, identifier: str) -> List[Dict[str, Any]]:
+    """One listing call, retried once on error."""
+    try:
+        return _LISTINGS[source](identifier)
+    except Exception as e:
+        print(f"⚠️ {source.upper()} listing of {identifier} failed, retrying: {e}", file=sys.stderr)
+        time.sleep(RETRY_DELAY)
+        return _LISTINGS[source](identifier)
+
+
+def _list_runs(identifier: str, primary: str, strict: bool) -> List[Dict[str, Any]]:
+    """Run records for `identifier`: from `primary`, falling back to the
+    other archive (ENA <-> SRA) when `primary` errors or lists no run.
+    `strict` keeps to `primary`. A listing that ends empty while one
+    archive errored raises that error."""
+    order = [primary] if strict else [primary, "sra" if primary == "ena" else "ena"]
+    error: Optional[Exception] = None
+    for source in order:
+        try:
+            records = _fetch(source, identifier)
+        except Exception as e:
+            print(f"⚠️ {source.upper()} listing of {identifier} failed: {e}", file=sys.stderr)
+            error = e
+            continue
+        if records:
+            if source != primary:
+                print(f"⚠️ {identifier}: runs listed from {source.upper()} instead of {primary.upper()}", file=sys.stderr)
+            return records
+        print(f"⚠️ {source.upper()} lists no run for {identifier}", file=sys.stderr)
+    if error is not None:
+        raise error
+    return []
+
+
+def ENA(identifier: str, group_by: str, filter: Optional[SampleFilter] = None, use_ftp: bool = False, use_aspera: bool = False, layout: str=AUTO, strict: bool = False) -> List[Sample]:
     """A Constructor of Sample objects extracted from a public project present in EMBL-EBI ENA https://www.ebi.ac.uk/ena/
     - identifier: the project accession from which the Samples are created,
     - group_by: how to group data information in what constitutes a base object, is the sample based upon the sample_accession, or the run_accession, or grouped by another variable,
     - filter: See SampleFilter on how to use this,
     - use_ftp: Force FTP transport in scitq URI (scitq provides sane defaults otherwise),
     - use_aspera: Force Aspera transport in scitq URI (scitq provides sane defaults otherwise),
-    - layout: Specify layout (PAIRED/SINGLE) manually - if set to SINGLE, takes only r1 read if the real layout is PAIRED, default to AUTO (layout is inferred). 
+    - layout: Specify layout (PAIRED/SINGLE) manually - if set to SINGLE, takes only r1 read if the real layout is PAIRED, default to AUTO (layout is inferred).
+    - strict: list from ENA only. By default, when ENA errors or lists no run, the runs are listed from SRA instead (same samples, same run+fastq:// URIs).
     """
     if group_by not in ALLOWED_FIELDS:
         raise ValueError(f"Invalid group_by field: {group_by}. Must be one of {ALLOWED_FIELDS}")
-    url = (
-        "https://www.ebi.ac.uk/ena/portal/api/filereport"
-        f"?accession={identifier}"
-        "&result=read_run"
-        "&format=json"
-        "&fields="
-        "run_accession,first_public,last_updated,read_count,base_count,nominal_length,"
-        "fastq_bytes,experiment_accession,library_name,library_strategy,library_selection,"
-        "library_source,library_layout,instrument_platform,instrument_model,"
-        "study_accession,sample_accession,tax_id,scientific_name,sample_alias,secondary_sample_accession"
-    )
-    try:
-        with urllib.request.urlopen(url) as response:
-            raw = json.load(response)
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            raise ValueError(f"Identifier '{identifier}' not found in ENA")
-        body = e.read().decode("utf-8", errors="replace").strip()
-        print(f"HTTP request {url} failed with status {e.code}: {e.reason}", file=sys.stderr)
-        print(f"⇨ Response body:\n{body}", file=sys.stderr)
-        raise
-
-    data = [_filter_fields(r) for r in raw]
+    data = [_filter_fields(r) for r in _list_runs(identifier, "ena", strict)]
     if filter:
         data = [r for r in data if filter.matches(r)]
-    
     return _group_samples(data, group_by, download_method='ena-aspera' if use_aspera else 'ena-ftp' if use_ftp else '', layout=layout)
 
 
-def SRA(identifier: str, group_by: str, filter: Optional[SampleFilter] = None, layout: str=AUTO, download_method: str="sra-aws") -> List[Sample]:
+def SRA(identifier: str, group_by: str, filter: Optional[SampleFilter] = None, layout: str=AUTO, download_method: str="sra-aws", strict: bool = False) -> List[Sample]:
     """A Constructor of Sample objects extracted from a public project present in NIH NCBI SRA https://www.ncbi.nlm.nih.gov/sra
     - identifier: the project accession from which the Samples are created,
     - group_by: how to group data information in what constitutes a base object, is the sample based upon the sample_accession, or the run_accession, or grouped by another variable,
     - filter: See SampleFilter on how to use this,
     - layout: Specify layout (PAIRED/SINGLE) manually - if set to SINGLE, takes only r1 read if the real layout is PAIRED, default to AUTO (layout is inferred).
-    - download_method: specify the download method to use for FASTQ retrieval. Options are 'sra-tools' or 'sra-aws'. 
-    
-    With SRA, transport is always sra-tools, maybe not the most performant but the most reliable tranport.
+    - download_method: specify the download method to use for FASTQ retrieval. Options are 'sra-tools' or 'sra-aws'.
+    - strict: list from SRA only. By default, when SRA errors or lists no run, the runs are listed from ENA instead.
     """
-    cmd = [
-        "docker", "run", "--rm", "ncbi/edirect", "sh", "-c",
-        f'"esearch -db sra -query {identifier} | efetch -format runinfo"'
-    ]
-    joined = " ".join(cmd)
-    process = subprocess.run(joined, shell=True, stdout=subprocess.PIPE, check=True)
-    text = process.stdout.decode("utf-8")
-    lines = list(csv.DictReader(text.splitlines()))
-
-    def normalize_headers(r: Dict[str, str]) -> Dict[str, str]:
-        return {
-            "run_accession": r["Run"],
-            "experiment_accession": r["Experiment"],
-            "sample_accession": r["BioSample"],
-            "study_accession": r["SRAStudy"],
-            "library_name": r["LibraryName"],
-            "library_strategy": r["LibraryStrategy"],
-            "library_source": r["LibrarySource"],
-            "library_selection": r["LibrarySelection"],
-            "library_layout": r["LibraryLayout"],
-            "insert_size": r["InsertSize"],
-            "instrument_platform": r["Platform"],
-            "instrument_model": r["Model"],
-            "scientific_name": r["ScientificName"],
-            "tax_id": r["TaxID"],
-            "sample_alias": r["SampleName"],
-            "secondary_sample_accession": r["BioSample"],
-            "base_count": r["bases"],
-            "read_count": r["spots"],
-            "nominal_length": r["avgLength"],
-            "fastq_bytes": int(try_float(r.get("size_MB", "")) * 1_000_000),  # Convert MB to bytes
-            "first_public": r["ReleaseDate"],
-            "last_updated": r["LoadDate"],
-        }
-
-    data = [_filter_fields(normalize_headers(r)) for r in lines]
+    if group_by not in ALLOWED_FIELDS:
+        raise ValueError(f"Invalid group_by field: {group_by}. Must be one of {ALLOWED_FIELDS}")
+    data = [_filter_fields(r) for r in _list_runs(identifier, "sra", strict)]
     if filter:
         data = [r for r in data if filter.matches(r)]
-
     return _group_samples(data, group_by, download_method=download_method, layout=layout)
 
 # -----------------------------

@@ -589,6 +589,12 @@ iterate:
       library_strategy: WGS
 ```
 
+#### ENA/SRA listing fallback and `@strict`
+
+`source: ena` lists the runs from ENA and, when ENA errors or lists no run, from SRA instead; `source: sra` does the reverse. Each archive gets one retry before the switch, and the run log records which archive was used. Both listings give the same samples: `sample_accession` (SAMN…/SAMEA…), `secondary_sample_accession` (SRS…/ERS…) and `sample_alias` carry the same values, `where:` applies to either, and the files stay `run+fastq://<run>` URIs, which carry their own download fallback across ENA and SRA.
+
+Write `source: ena@strict` (or `sra@strict`) to list from the named archive only. Use it when the listing must reflect that archive exactly, for instance when auditing what ENA publishes for a project.
+
 #### `fastq_pair_filtering` — keep R1 only
 
 When a workflow needs to run **single-end** computation on a sample whose source files are paired (`*_1.fastq.gz` / `*_2.fastq.gz`), set `fastq_pair_filtering: true` on the iterator. The iterator will keep R1 and drop R2 — but only on samples whose files actually look like an R1/R2 pair; anything classified as single-end already passes through unchanged. A sample is never dropped.
