@@ -198,5 +198,10 @@ func main() {
 	// Start the client
 	ctx := context.Background()
 
-	log.Print(client.Run(ctx, *serverAddr, int32(*concurrency), *name, *store, *token, *isPermanent, provider, region, int32(*maxCPU), float32(*maxMem)))
+	// Run returns only on error. Exit non-zero so that the supervisor
+	// (systemd Restart=on-failure) restarts the worker: a startup that
+	// races a network restart must not look like a deliberate stop.
+	if err := client.Run(ctx, *serverAddr, int32(*concurrency), *name, *store, *token, *isPermanent, provider, region, int32(*maxCPU), float32(*maxMem)); err != nil {
+		log.Fatalf("scitq-client stopped: %v", err)
+	}
 }

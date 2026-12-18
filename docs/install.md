@@ -136,11 +136,14 @@ You can set it up as a service by creating `/etc/systemd/system/scitq-client.ser
 ```ini
 [Unit]
 Description=scitq-client
-After=multi-user.target
+After=multi-user.target network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
 Restart=on-failure
+RestartSec=10
 Environment=HOME=/root
 ExecStart=/usr/local/bin/scitq-client --store /scratch --token MySecretToken  -permanent
 # When the server triggers an in-place worker upgrade (`scitq worker upgrade <id>`),
@@ -148,6 +151,9 @@ ExecStart=/usr/local/bin/scitq-client --store /scratch --token MySecretToken  -p
 # exits with code 75 (EX_TEMPFAIL) so this `Restart=on-failure` policy respawns
 # it on the new binary. A clean exit (0) is preserved as "deliberately stopped,
 # do not restart" — for example, when sent SIGTERM directly outside systemd.
+# Any startup or runtime error (server unreachable, DNS down during a network
+# restart) exits non-zero, so the worker is restarted every 10 s until it connects;
+# StartLimitIntervalSec=0 keeps systemd from giving up during a long outage.
 
 [Install]
 WantedBy=multi-user.target

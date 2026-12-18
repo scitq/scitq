@@ -255,7 +255,10 @@ func checkService(swapProportion float32, serverAddr string, concurrency int, to
 	if fileNotExist("/etc/systemd/system/scitq-client.service") {
 		err := writeFile("/etc/systemd/system/scitq-client.service", fmt.Sprintf(`[Unit]
 Description=scitq-client
-After=multi-user.target
+After=multi-user.target network-online.target
+Wants=network-online.target
+# Keep restarting through long outages instead of giving up after 5 starts.
+StartLimitIntervalSec=0
 
 [Service]
 Environment=PATH=/usr/bin:/usr/local/bin:/usr/sbin
