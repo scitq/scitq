@@ -230,15 +230,22 @@ func (s *taskQueueServer) refreshTaskMetrics(ctx context.Context) {
 		rows.Close()
 	}
 
-	// Oldest pending age. modified_at is the last state change; for a
-	// P/W task that's the moment it landed in the queue (or was last
-	// promoted from W to P). NULL when no P/W exists → gauge stays 0
-	// which is truthful.
+	// Starvation age: the oldest task that is ready to run (P) in a
+	// running workflow while no worker serves or is being deployed for
+	// its step. modified_at is the moment it became P. Queuing behind
+	// busy workers (a capped recruiter) is normal and not counted; W
+	// tasks wait on dependencies, possibly forever behind a failed
+	// upstream, and tasks of paused, debug or failed workflows wait for
+	// a human — none of these is starvation. 0 when nothing starves.
 	var oldest sql.NullFloat64
 	err = s.db.QueryRowContext(ctx, `
-		SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN(modified_at))), 0)
-		FROM task
-		WHERE status IN ('P','W') AND NOT hidden
+		SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN(t.modified_at))), 0)
+		FROM task t
+		JOIN step st ON st.step_id = t.step_id
+		JOIN workflow wf ON wf.workflow_id = st.workflow_id AND wf.status = 'R'
+		WHERE t.status = 'P' AND NOT t.hidden
+		  AND NOT EXISTS (SELECT 1 FROM worker w
+		                  WHERE w.step_id = t.step_id AND w.deleted_at IS NULL)
 	`).Scan(&oldest)
 	if err != nil {
 		log.Printf("⚠️ metrics: pending-age query failed: %v", err)

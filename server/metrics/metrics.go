@@ -66,7 +66,7 @@ var (
 
 	TaskPendingSecondsMax = promauto.NewGauge(prometheus.GaugeOpts{
 		Name: "scitq_task_pending_seconds_max",
-		Help: "Age (in seconds) of the oldest task stuck in P/W. Grows when the queue is starving for workers.",
+		Help: "Age (in seconds) of the oldest task ready to run (P) in a running workflow whose step has no worker serving it or being deployed. Grows when the queue is starving for workers; 0 otherwise.",
 	})
 
 	WorkflowsActive = promauto.NewGauge(prometheus.GaugeOpts{

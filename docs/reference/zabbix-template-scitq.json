@@ -37,7 +37,15 @@
                         ],
                         "master_item": {
                             "key": "scitq.metrics.raw"
-                        }
+                        },
+                        "triggers": [
+                            {
+                                "uuid": "eda05d95e05248f6bd3ed6e9d6f0c957",
+                                "expression": "min(/Template App scitq/scitq.db.in_use,5m) * 100 / {$SCITQ.DB.MAX_CONNS} > 80",
+                                "name": "scitq: DB pool > 80% of capacity for 5 min",
+                                "priority": "WARNING"
+                            }
+                        ]
                     },
                     {
                         "uuid": "4b44d9f13d9d42a1b88dd3fdf60dee3a",
@@ -162,7 +170,7 @@
                             {
                                 "uuid": "65453a74b8bf46ab9a5a8c450d136a7e",
                                 "expression": "min(/Template App scitq/scitq.tasks.pending_max_seconds,15m)>3600",
-                                "name": "scitq: oldest pending task > 1 h",
+                                "name": "scitq: a ready task has had no worker for > 1 h",
                                 "priority": "WARNING"
                             }
                         ]
@@ -299,8 +307,8 @@
                         "trigger_prototypes": [
                             {
                                 "uuid": "cf93f808ef0e4ce5b4e34a0854af8e18",
-                                "expression": "{#PERMANENT}=\"false\" and min(/Template App scitq/scitq.worker.idle_seconds[{#WORKER_ID}],5m) > 600 and max(/Template App scitq/scitq.worker.running_tasks[{#WORKER_ID}],5m) = 0",
-                                "name": "scitq: worker {#WORKER_NAME} leaked (idle > 2\u00d7 idle_timeout)",
+                                "expression": "{#PERMANENT}=\"false\" and min(/Template App scitq/scitq.worker.idle_seconds[{#WORKER_ID}],10m) > {$SCITQ.LEAK.IDLE} and max(/Template App scitq/scitq.worker.running_tasks[{#WORKER_ID}],10m) = 0",
+                                "name": "scitq: worker {#WORKER_NAME} leaked (idle > {$SCITQ.LEAK.IDLE}s)",
                                 "priority": "HIGH"
                             }
                         ],
@@ -336,15 +344,19 @@
                             }
                         ]
                     }
+                ],
+                "macros": [
+                    {
+                        "macro": "{$SCITQ.LEAK.IDLE}",
+                        "value": "1800",
+                        "description": "Idle seconds above which a non-permanent worker counts as leaked. Must exceed every deletion threshold of the watchdog: new_worker_idle_timeout (900 s default, applies to workers that never ran a task) and idle_timeout plus any warm-worker extension. 2 x 900 by default."
+                    },
+                    {
+                        "macro": "{$SCITQ.DB.MAX_CONNS}",
+                        "value": "100",
+                        "description": "DB pool capacity: 2 x scitq.max_db_concurrency (50 default)."
+                    }
                 ]
-            }
-        ],
-        "triggers": [
-            {
-                "uuid": "eda05d95e05248f6bd3ed6e9d6f0c957",
-                "expression": "last(/Template App scitq/scitq.db.in_use) * 100 / last(/Template App scitq/scitq.db.open) > 80",
-                "name": "scitq: DB pool > 80% in use",
-                "priority": "WARNING"
             }
         ]
     }

@@ -584,9 +584,7 @@ func (s *taskQueueServer) RunTemplate(ctx context.Context, req *pb.RunTemplateRe
 		// an orphan template_run with status=F is diagnostic noise, not
 		// data loss.
 		if req.GetExtendWorkflowId() == 0 && req.GetContinueLast() == false {
-			_, _ = s.db.ExecContext(finalizeCtx, `
-				DELETE FROM workflow WHERE workflow_id = (SELECT workflow_id FROM template_run WHERE template_run_id = $1)
-			`, templateRunId)
+			s.deleteTemplateRunWorkflow(finalizeCtx, templateRunId)
 		} else {
 			log.Printf("↩︎ extend mode: preserving workflow attached to template_run %d despite script failure", templateRunId)
 		}
@@ -2565,4 +2563,29 @@ func (s *taskQueueServer) DownloadModule(ctx context.Context, req *pb.DownloadMo
 		Filename: path + "@" + resolvedVersion,
 		Content:  content,
 	}, nil
+}
+
+// deleteTemplateRunWorkflow deletes the workflow a failed template run
+// created, with its tasks and their log files. Best effort: the run is
+// already reported failed.
+func (s *taskQueueServer) deleteTemplateRunWorkflow(ctx context.Context, templateRunID int32) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		log.Printf("⚠️ could not delete workflow of failed template run %d: %v", templateRunID, err)
+		return
+	}
+	defer tx.Rollback()
+	const wf = `(SELECT workflow_id FROM template_run WHERE template_run_id = $1)`
+	taskIDs, err := deleteStepTasks(ctx, tx, "workflow_id = "+wf, templateRunID)
+	if err == nil {
+		_, err = tx.ExecContext(ctx, `DELETE FROM workflow WHERE workflow_id = `+wf, templateRunID)
+	}
+	if err == nil {
+		err = tx.Commit()
+	}
+	if err != nil {
+		log.Printf("⚠️ could not delete workflow of failed template run %d: %v", templateRunID, err)
+		return
+	}
+	s.removeTaskLogs(taskIDs)
 }

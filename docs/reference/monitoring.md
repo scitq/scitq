@@ -63,7 +63,7 @@ of leak we've hit or seen coming. Add more in
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
 | `scitq_tasks` | gauge | `status` | Task count per status, excluding `hidden`. |
-| `scitq_task_pending_seconds_max` | gauge | — | Age (seconds) of the oldest task stuck in `P` or `W`. Grows when the queue is starving for workers. |
+| `scitq_task_pending_seconds_max` | gauge | — | Age (seconds) of the oldest task ready to run (`P`) in a running workflow whose step has no worker, serving or being deployed. Grows when the queue is starving for workers; 0 otherwise. Tasks queued behind busy workers, `W` tasks waiting on dependencies, and tasks of paused, debug or failed workflows are not counted. |
 | `scitq_workflow_active` | gauge | — | Number of workflows in `R` (Running) or `D` (Debug). |
 
 ### Recruiter & job health
@@ -113,13 +113,16 @@ groups:
     # executions. When both signals agree "nothing has finished in a
     # while AND nothing is running right now", it's a real leak — no
     # stuck-hidden-R DB row can hide the truth from either signal.
-    expr: scitq_worker_idle_seconds{permanent="false"} > 2 * 300 and scitq_worker_running_tasks{permanent="false"} == 0
-    for: 5m
+    # 1800 = 2 × new_worker_idle_timeout (900): above every deletion
+    # threshold of the watchdog, so a worker the watchdog is about to
+    # delete normally does not alert.
+    expr: scitq_worker_idle_seconds{permanent="false"} > 1800 and scitq_worker_running_tasks{permanent="false"} == 0
+    for: 10m
     labels:
       severity: critical
     annotations:
       summary: "scitq worker {{ $labels.worker_name }} ({{ $labels.worker_id }}) idle for {{ $value | humanizeDuration }} — auto-delete didn't fire"
-      description: "Non-permanent worker: last task completed >2× idle_timeout ago AND client reports zero running executions. Check server logs for the watchdog reason; the row may still hold a stale hidden A/C/D/O/R task."
+      description: "Non-permanent worker: last task completed >30 min ago AND client reports zero running executions. Check server logs for the watchdog reason; the row may still hold a stale hidden A/C/D/O/R task."
 
   - alert: ScitqActiveTasksDrift
     expr: abs(scitq_worker_active_tasks_drift) > 0
@@ -174,8 +177,21 @@ build, the JSON is easy to hand-edit (top-level
 `zabbix_export.version`).
 
 The shipped template's leak trigger is leak-proof: it ANDs
-`scitq_worker_idle_seconds > 2×idle_timeout` with a
-`scitq_worker_running_tasks == 0` clause. The runtime-count metric
+`scitq_worker_idle_seconds > {$SCITQ.LEAK.IDLE}` (held for 10 min)
+with a `scitq_worker_running_tasks == 0` clause.
+
+`{$SCITQ.LEAK.IDLE}` (default 1800 s) must stay above every threshold at
+which the watchdog deletes a worker on its own. **Set it from
+`new_worker_idle_timeout`, not from `idle_timeout`:** a worker that never
+received a task is kept for `new_worker_idle_timeout` (900 s default), and
+its `idle_seconds` counts from its registration, so a threshold of
+`2 × idle_timeout` (600 s) alerts on every such worker shortly before its
+normal deletion. Workers holding tasks still downloading also get
+`task_download_timeout` (600 s default) on top of `idle_timeout`.
+
+The DB pool trigger compares connections in use, held for 5 min, against
+`{$SCITQ.DB.MAX_CONNS}` (default 100 = 2 × `max_db_concurrency`). Adjust
+both macros on the template or the host when the server config differs. The runtime-count metric
 is the ground truth from the CLIENT's own executingTasks map, so
 neither a stuck hidden R DB row nor a long-running task can misfire
 the alert (idle_seconds climbs during long tasks, but running_tasks

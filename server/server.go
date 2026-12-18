@@ -1870,10 +1870,48 @@ func (s *taskQueueServer) UpdateTaskStatus(ctx context.Context, req *pb.TaskStat
 	return &pb.Ack{Success: true}, nil
 }
 
+func logFilePath(taskID int32, logType string, logRoot string) string {
+	return filepath.Join(logRoot, fmt.Sprint(taskID/1000), fmt.Sprintf("%d_%s.log", taskID, logType))
+}
+
 func getLogPath(taskID int32, logType string, logRoot string) string {
-	dir := fmt.Sprintf("%s/%d", logRoot, taskID/1000)
-	_ = os.MkdirAll(dir, 0755)
-	return filepath.Join(dir, fmt.Sprintf("%d_%s.log", taskID, logType))
+	path := logFilePath(taskID, logType, logRoot)
+	_ = os.MkdirAll(filepath.Dir(path), 0755)
+	return path
+}
+
+// deleteStepTasks deletes the tasks of the steps matching stepWhere (a
+// condition on table step, with $1 = arg) and returns their ids. Deleting
+// them explicitly, rather than through the step/workflow cascade, is what
+// lets the caller remove their log files.
+func deleteStepTasks(ctx context.Context, q querier, stepWhere string, arg any) ([]int32, error) {
+	rows, err := q.QueryContext(ctx,
+		`DELETE FROM task WHERE step_id IN (SELECT step_id FROM step WHERE `+stepWhere+`) RETURNING task_id`, arg)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int32
+	for rows.Next() {
+		var id int32
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+// removeTaskLogs deletes the stdout/stderr files of deleted tasks: once the
+// task row is gone nothing can read them.
+func (s *taskQueueServer) removeTaskLogs(taskIDs []int32) {
+	for _, id := range taskIDs {
+		for _, kind := range []string{"stdout", "stderr"} {
+			if err := os.Remove(logFilePath(id, kind, s.logRoot)); err != nil && !os.IsNotExist(err) {
+				log.Printf("⚠️ could not remove log of deleted task %d: %v", id, err)
+			}
+		}
+	}
 }
 
 // checkStaleReuse verifies that reuse-hit prerequisites of a failed task still have
@@ -7284,10 +7322,22 @@ func (s *taskQueueServer) DeleteWorkflow(ctx context.Context, req *pb.WorkflowId
 	); err != nil {
 		log.Printf("⚠️ DeleteWorkflow %d: promote-to-G failed: %v", req.WorkflowId, err)
 	}
-	_, err := s.db.Exec(`DELETE FROM workflow WHERE workflow_id = $1`, req.WorkflowId)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete workflow: %w", err)
 	}
+	defer tx.Rollback()
+	taskIDs, err := deleteStepTasks(ctx, tx, "workflow_id = $1", req.WorkflowId)
+	if err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete workflow tasks: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM workflow WHERE workflow_id = $1`, req.WorkflowId); err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete workflow: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete workflow: %w", err)
+	}
+	go s.removeTaskLogs(taskIDs)
 
 	s.stats.RemoveWorkflow(req.WorkflowId)
 
@@ -7561,6 +7611,7 @@ func (s *taskQueueServer) DeleteTask(ctx context.Context, req *pb.TaskId) (*pb.A
 		return nil, fmt.Errorf("failed to delete task %d: %w", req.TaskId, err)
 	}
 	s.afterReopen(ctx, req.TaskId, reopened)
+	s.removeTaskLogs([]int32{req.TaskId})
 
 	payload := struct {
 		TaskId   int32  `json:"taskId"`
@@ -7592,10 +7643,22 @@ func (s *taskQueueServer) DeleteTask(ctx context.Context, req *pb.TaskId) (*pb.A
 }
 
 func (s *taskQueueServer) DeleteStep(ctx context.Context, req *pb.StepId) (*pb.Ack, error) {
-	_, err := s.db.Exec(`DELETE FROM step WHERE step_id = $1`, req.StepId)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete step: %w", err)
 	}
+	defer tx.Rollback()
+	taskIDs, err := deleteStepTasks(ctx, tx, "step_id = $1", req.StepId)
+	if err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete step tasks: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM step WHERE step_id = $1`, req.StepId); err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete step: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return &pb.Ack{Success: false}, fmt.Errorf("failed to delete step: %w", err)
+	}
+	go s.removeTaskLogs(taskIDs)
 
 	workflowId := s.stats.RemoveStep(req.StepId)
 
